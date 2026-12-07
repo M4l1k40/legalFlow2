@@ -45,3 +45,5 @@ logs/
 /backup-keycloak/
 /postman/collections/
 /response.txt
+/.secrets/
+/helm/legalflow/values-local.yaml
