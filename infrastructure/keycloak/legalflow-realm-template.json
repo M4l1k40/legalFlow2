@@ -1,0 +1,43 @@
+{
+  "realm": "legalflow",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": true,
+  "roles": {
+    "realm": [
+      { "name": "ADMIN" },
+      { "name": "LAWYER" },
+      { "name": "SECRETARY" },
+      { "name": "CLIENT" }
+    ]
+  },
+  "users": [
+    {
+      "username": "service-account-legalflow-user-service",
+      "enabled": true,
+      "serviceAccountClientId": "legalflow-user-service",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "legalflow-user-service",
+      "name": "LegalFlow user-service service account",
+      "enabled": true,
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect"
+    }
+  ]
+}
