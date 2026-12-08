@@ -1,0 +1,16 @@
+# Fill these with immutable staging image references before GitOps reconciliation.
+services:
+  gateway:
+    image: ""
+  user-service:
+    image: ""
+  case-service:
+    image: ""
+  client-service:
+    image: ""
+  postgres:
+    image: ""
+  rabbitmq:
+    image: ""
+  keycloak:
+    image: ""
