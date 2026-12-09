@@ -1,4 +1,3 @@
-
 name: Security
 
 on:
@@ -108,6 +107,34 @@ jobs:
           scanners: vuln,misconfig
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          exit-code: '1'
+
+  trivy-helm:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The chart cannot render without image references, so the
+      # committed CI placeholder digests are used for scanning only.
+      - name: Render Helm chart
+        run: |
+          helm version --short
+          helm template legalflow-staging helm/legalflow \
+            --namespace legalflow-staging \
+            -f helm/legalflow/values-staging.yaml \
+            -f helm/legalflow/ci/images-ci.yaml > rendered-staging.yaml
+
+      - uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_IGNOREFILE: .trivyignore.yaml
+        with:
+          scan-type: config
+          scan-ref: rendered-staging.yaml
+          severity: HIGH,CRITICAL
           exit-code: '1'
 
   gitleaks:
