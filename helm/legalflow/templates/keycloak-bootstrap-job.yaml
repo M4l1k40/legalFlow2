@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: keycloak-user-service-roles
+  labels:
+    {{- include "legalflow.labels" (dict "root" . "component" "keycloak-bootstrap") | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "1"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        {{- include "legalflow.selectorLabels" (dict "root" . "component" "keycloak-bootstrap") | nindent 8 }}
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: create-realm
+          image: {{ required "services.keycloak.image must be set" .Values.services.keycloak.image | quote }}
+          imagePullPolicy: {{ .Values.services.keycloak.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              /opt/keycloak/bin/kcadm.sh config credentials \
+                --server http://keycloak:8080 \
+                --realm master \
+                --user "$KC_BOOTSTRAP_ADMIN_USERNAME" \
+                --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
+              if ! /opt/keycloak/bin/kcadm.sh get "realms/$KEYCLOAK_REALM" >/dev/null 2>&1; then
+                /opt/keycloak/bin/kcadm.sh create realms \
+                  --file /realm-import/legalflow-realm.json
+              fi
+          env:
+            - name: KEYCLOAK_REALM
+              value: {{ .Values.global.realmName | quote }}
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: legalflow-keycloak-admin
+                  key: username
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: legalflow-keycloak-admin
+                  key: password
+          volumeMounts:
+            - name: realm-import
+              mountPath: /realm-import
+              readOnly: true
+          resources:
+            {{- toYaml .Values.keycloakBootstrap.resources | nindent 12 }}
+      volumes:
+        - name: realm-import
+          secret:
+            secretName: legalflow-realm-import
+            defaultMode: 0444

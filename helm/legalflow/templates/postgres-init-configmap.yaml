@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  labels:
+    {{- include "legalflow.labels" (dict "root" . "component" "postgres") | nindent 4 }}
+data:
+  10-create-databases.sh: |
+    #!/bin/sh
+    set -eu
+
+    psql --set=ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'EOSQL'
+    \getenv client_user CLIENT_DB_USER
+    \getenv client_password CLIENT_DB_PASSWORD
+    \getenv case_user CASE_DB_USER
+    \getenv case_password CASE_DB_PASSWORD
+    \getenv keycloak_user KEYCLOAK_DB_USER
+    \getenv keycloak_password KEYCLOAK_DB_PASSWORD
+
+    CREATE ROLE :"client_user" LOGIN PASSWORD :'client_password';
+    CREATE DATABASE {{ .Values.postgresInit.clientDatabase }} OWNER :"client_user";
+    CREATE ROLE :"case_user" LOGIN PASSWORD :'case_password';
+    CREATE DATABASE {{ .Values.postgresInit.caseDatabase }} OWNER :"case_user";
+    CREATE ROLE :"keycloak_user" LOGIN PASSWORD :'keycloak_password';
+    CREATE DATABASE {{ .Values.postgresInit.keycloakDatabase }} OWNER :"keycloak_user";
+    EOSQL

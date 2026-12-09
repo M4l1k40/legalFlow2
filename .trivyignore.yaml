@@ -1,0 +1,6 @@
+misconfigurations:
+  - id: KSV-0109
+    statement: "Faux positif SEC-25 : le ConfigMap postgres-init ne contient aucun mot de passe, il lit les Secrets via getenv."
+  - id: KSV-0014
+    expired_at: 2027-03-01
+    statement: "SEC-24 : pods infra sans systeme de fichiers racine en lecture seule, a corriger par etapes."

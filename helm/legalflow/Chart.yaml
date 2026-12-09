@@ -1,0 +1,5 @@
+apiVersion: v2
+name: legalflow
+description: LegalFlow local Kubernetes chart
+type: application
+version: 0.1.0

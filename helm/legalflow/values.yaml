@@ -1,0 +1,504 @@
+global:
+  realmName: legalflow-staging
+  keycloakPublicUrl: http://localhost:8080
+  storageClassName: ""
+
+services:
+  gateway:
+    workload: Deployment
+    enabled: true
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 9000
+    servicePorts:
+      - name: http
+        port: 9000
+        targetPort: http
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    env:
+      - name: CLIENT_SERVICE_URL
+        value: http://client-service:8081
+      - name: CASE_SERVICE_URL
+        value: http://case-service:8082
+      - name: USER_SERVICE_URL
+        value: http://user-service:8090
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+        value: "{{ .Values.global.keycloakPublicUrl }}/realms/{{ .Values.global.realmName }}"
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+        value: http://keycloak:8080/realms/{{ .Values.global.realmName }}/protocol/openid-connect/certs
+    probes:
+      startup:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 10
+        failureThreshold: 30
+      liveness:
+        httpGet:
+          path: /actuator/health/liveness
+          port: http
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /actuator/health/readiness
+          port: http
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+  user-service:
+    workload: Deployment
+    enabled: true
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 8090
+    servicePorts:
+      - name: http
+        port: 8090
+        targetPort: http
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    env:
+      - name: CLIENT_SERVICE_URL
+        value: http://client-service:8081
+      - name: KEYCLOAK_BASE_URL
+        value: http://keycloak:8080
+      - name: KEYCLOAK_REALM
+        value: "{{ .Values.global.realmName }}"
+      - name: KEYCLOAK_ADMIN_CLIENT_ID
+        value: legalflow-user-service
+      - name: KEYCLOAK_ADMIN_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-user-service-client
+            key: client-secret
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+        value: "{{ .Values.global.keycloakPublicUrl }}/realms/{{ .Values.global.realmName }}"
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+        value: http://keycloak:8080/realms/{{ .Values.global.realmName }}/protocol/openid-connect/certs
+    probes:
+      startup:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 10
+        failureThreshold: 30
+      liveness:
+        tcpSocket:
+          port: http
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+  case-service:
+    workload: Deployment
+    enabled: true
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 8082
+    servicePorts:
+      - name: http
+        port: 8082
+        targetPort: http
+    resources:
+      requests:
+        cpu: 100m
+        memory: 384Mi
+      limits:
+        cpu: 750m
+        memory: 768Mi
+    env:
+      - name: SPRING_DATASOURCE_URL
+        value: jdbc:postgresql://postgres:5432/case_db
+      - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+        value: org.postgresql.Driver
+      - name: SPRING_DATASOURCE_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-postgres-credentials
+            key: CASE_DB_USER
+      - name: SPRING_DATASOURCE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-postgres-credentials
+            key: CASE_DB_PASSWORD
+      - name: CLIENT_SERVICE_URL
+        value: http://client-service:8081
+      - name: RABBITMQ_HOST
+        value: rabbitmq
+      - name: RABBITMQ_PORT
+        value: "5672"
+      - name: RABBITMQ_DEFAULT_USER
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_USER
+      - name: RABBITMQ_DEFAULT_PASS
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_PASS
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+        value: "{{ .Values.global.keycloakPublicUrl }}/realms/{{ .Values.global.realmName }}"
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+        value: http://keycloak:8080/realms/{{ .Values.global.realmName }}/protocol/openid-connect/certs
+    probes:
+      startup:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 10
+        failureThreshold: 30
+      liveness:
+        tcpSocket:
+          port: http
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+  client-service:
+    workload: Deployment
+    enabled: true
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 8081
+    servicePorts:
+      - name: http
+        port: 8081
+        targetPort: http
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    env:
+      - name: SPRING_DATASOURCE_URL
+        value: jdbc:postgresql://postgres:5432/client_db
+      - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+        value: org.postgresql.Driver
+      - name: SPRING_DATASOURCE_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-postgres-credentials
+            key: CLIENT_DB_USER
+      - name: SPRING_DATASOURCE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-postgres-credentials
+            key: CLIENT_DB_PASSWORD
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+        value: "{{ .Values.global.keycloakPublicUrl }}/realms/{{ .Values.global.realmName }}"
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+        value: http://keycloak:8080/realms/{{ .Values.global.realmName }}/protocol/openid-connect/certs
+    probes:
+      startup:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 10
+        failureThreshold: 30
+      liveness:
+        tcpSocket:
+          port: http
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+  postgres:
+    workload: StatefulSet
+    enabled: true
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 5432
+    storage: 2Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 70
+      runAsGroup: 70
+      fsGroup: 70
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    probes:
+      startup:
+        exec:
+          command:
+            - sh
+            - -c
+            - pg_isready -h 127.0.0.1 -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+        periodSeconds: 10
+        failureThreshold: 30
+      liveness:
+        exec:
+          command:
+            - sh
+            - -c
+            - pg_isready -h 127.0.0.1 -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        exec:
+          command:
+            - sh
+            - -c
+            - pg_isready -h 127.0.0.1 -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+        periodSeconds: 5
+        failureThreshold: 3
+
+  rabbitmq:
+    workload: StatefulSet
+    enabled: true
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 5672
+    storage: 1Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 384Mi
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 100
+      runAsGroup: 101
+      fsGroup: 101
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    probes:
+      startup:
+        exec:
+          command:
+            - rabbitmq-diagnostics
+            - -q
+            - ping
+        periodSeconds: 10
+        timeoutSeconds: 30
+        failureThreshold: 60
+      liveness:
+        exec:
+          command:
+            - rabbitmq-diagnostics
+            - -q
+            - ping
+        periodSeconds: 10
+        timeoutSeconds: 30
+        failureThreshold: 3
+      readiness:
+        exec:
+          command:
+            - rabbitmq-diagnostics
+            - -q
+            - ping
+        periodSeconds: 5
+        timeoutSeconds: 30
+        failureThreshold: 3
+
+  keycloak:
+    workload: Deployment
+    enabled: true
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 8080
+    servicePorts:
+      - name: http
+        port: 8080
+        targetPort: http
+      - name: management
+        port: 9000
+        targetPort: management
+    containerPorts:
+      - name: http
+        port: 8080
+      - name: management
+        port: 9000
+    resources:
+      requests:
+        cpu: 250m
+        memory: 384Mi
+      limits:
+        cpu: 1000m
+        memory: 768Mi
+    env:
+      - name: KC_DB
+        value: postgres
+      - name: KC_DB_URL
+        value: jdbc:postgresql://postgres:5432/keycloak
+      - name: KC_DB_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-postgres-credentials
+            key: KEYCLOAK_DB_USER
+      - name: KC_DB_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-postgres-credentials
+            key: KEYCLOAK_DB_PASSWORD
+      - name: KC_HTTP_ENABLED
+        value: "true"
+      - name: KC_HTTP_PORT
+        value: "8080"
+      - name: KC_HEALTH_ENABLED
+        value: "true"
+      - name: KC_HOSTNAME
+        value: "{{ .Values.global.keycloakPublicUrl }}"
+      - name: KC_BOOTSTRAP_ADMIN_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-keycloak-admin
+            key: username
+      - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-keycloak-admin
+            key: password
+    probes:
+      startup:
+        httpGet:
+          path: /health/started
+          port: management
+        periodSeconds: 10
+        failureThreshold: 60
+      liveness:
+        httpGet:
+          path: /health/live
+          port: management
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /health/ready
+          port: management
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+postgresInit:
+  clientDatabase: client_db
+  caseDatabase: case_db
+  keycloakDatabase: keycloak
+
+keycloakBootstrap:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi

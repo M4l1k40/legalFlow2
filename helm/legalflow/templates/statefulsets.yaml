@@ -1,0 +1,128 @@
+{{- range $name, $service := .Values.services }}
+{{- if and $service.enabled (eq $service.workload "StatefulSet") }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-headless
+  labels:
+    {{- include "legalflow.labels" (dict "root" $ "component" $name) | nindent 4 }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "legalflow.selectorLabels" (dict "root" $ "component" $name) | nindent 4 }}
+  ports:
+    - name: tcp
+      port: {{ $service.port }}
+      targetPort: tcp
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "legalflow.labels" (dict "root" $ "component" $name) | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "legalflow.selectorLabels" (dict "root" $ "component" $name) | nindent 4 }}
+  ports:
+    - name: tcp
+      port: {{ $service.port }}
+      targetPort: tcp
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "legalflow.labels" (dict "root" $ "component" $name) | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  serviceName: {{ $name }}-headless
+  replicas: {{ $service.replicas }}
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  selector:
+    matchLabels:
+      {{- include "legalflow.selectorLabels" (dict "root" $ "component" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "legalflow.selectorLabels" (dict "root" $ "component" $name) | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- if $service.podSecurityContext }}
+      securityContext:
+        {{- toYaml $service.podSecurityContext | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ required (printf "services.%s.image must be set" $name) $service.image | quote }}
+          imagePullPolicy: {{ $service.imagePullPolicy }}
+          ports:
+            - name: tcp
+              containerPort: {{ $service.port }}
+              protocol: TCP
+          {{- if eq $name "postgres" }}
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_DB
+              value: postgres
+          envFrom:
+            - secretRef:
+                name: legalflow-postgres-credentials
+          {{- else if eq $name "rabbitmq" }}
+          envFrom:
+            - secretRef:
+                name: legalflow-rabbitmq-credentials
+          {{- end }}
+          resources:
+            {{- toYaml $service.resources | nindent 12 }}
+          {{- if $service.containerSecurityContext }}
+          securityContext:
+            {{- toYaml $service.containerSecurityContext | nindent 12 }}
+          {{- end }}
+          startupProbe:
+            {{- toYaml $service.probes.startup | nindent 12 }}
+          livenessProbe:
+            {{- toYaml $service.probes.liveness | nindent 12 }}
+          readinessProbe:
+            {{- toYaml $service.probes.readiness | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ if eq $name "postgres" }}/var/lib/postgresql/data{{ else }}/var/lib/rabbitmq{{ end }}
+          {{- if eq $name "postgres" }}
+            - name: init-scripts
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+          {{- end }}
+      {{- if eq $name "postgres" }}
+      volumes:
+        - name: init-scripts
+          configMap:
+            name: postgres-init
+            defaultMode: 0555
+      {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        annotations:
+          argocd.argoproj.io/sync-options: Prune=false
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        {{- if $.Values.global.storageClassName }}
+        storageClassName: {{ $.Values.global.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $service.storage }}
+{{- end }}
+{{- end }}
