@@ -121,7 +121,7 @@ class ClientControllerTest {
 
     @Test
     void duplicateEmailReturnsStandardConflictBodyBeforeInsert() throws Exception {
-        when(clientRepository.existsByEmail("duplicate@example.test")).thenReturn(true);
+        when(clientRepository.existsByLawFirmIdAndEmail(FIRM_A, "duplicate@example.test")).thenReturn(true);
 
         mockMvc.perform(post("/clients")
                         .with(staff(FIRM_A))
@@ -142,7 +142,7 @@ class ClientControllerTest {
 
     @Test
     void uniqueConstraintRaceReturnsTheSameConflictBodyAndLogsOriginalCause() throws Exception {
-        when(clientRepository.existsByEmail("race@example.test")).thenReturn(false);
+        when(clientRepository.existsByLawFirmIdAndEmail(FIRM_A, "race@example.test")).thenReturn(false);
         when(clientRepository.save(any(Client.class)))
                 .thenThrow(new DataIntegrityViolationException("unique email constraint"));
 

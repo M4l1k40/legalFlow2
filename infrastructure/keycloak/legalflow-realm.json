@@ -10,13 +10,37 @@
   "resetPasswordAllowed": true,
   "editUsernameAllowed": false,
   "bruteForceProtected": true,
-  "defaultLocale": "en",
+  "defaultLocale": "fr",
   "roles": {
     "realm": [
-      { "name": "ADMIN", "description": "Platform administrator" },
-      { "name": "LAWYER", "description": "Law firm lawyer" },
-      { "name": "SECRETARY", "description": "Law firm secretary" },
-      { "name": "CLIENT", "description": "Client user" }
+      {
+        "name": "ADMIN",
+        "description": "Platform administrator"
+      },
+      {
+        "name": "LAWYER",
+        "description": "Law firm lawyer"
+      },
+      {
+        "name": "SECRETARY",
+        "description": "Law firm secretary"
+      },
+      {
+        "name": "CLIENT",
+        "description": "Client user"
+      },
+      {
+        "name": "PLATFORM_ADMIN",
+        "description": "Administrateur de la plateforme : valide les cabinets"
+      },
+      {
+        "name": "PLATFORM_CLIENT",
+        "description": "Client inscrit sans cabinet : parcourt l'annuaire et demande un service"
+      },
+      {
+        "name": "SERVICE_CONTACT_LOOKUP",
+        "description": "Lecture des coordonnées des clients (compte de service du notification-service)"
+      }
     ]
   },
   "clients": [
@@ -38,7 +62,8 @@
       ],
       "protocol": "openid-connect",
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://127.0.0.1:5173/*"
       },
       "protocolMappers": [
         {
@@ -56,9 +81,32 @@
             "multivalued": "false",
             "claim.name": "lawFirmId"
           }
+        },
+        {
+          "name": "clientId",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "clientId",
+            "jsonType.label": "String",
+            "aggregate.attrs": "false",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "false",
+            "claim.name": "clientId"
+          }
         }
       ],
-      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "email", "basic"]
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "email",
+        "basic"
+      ]
     },
     {
       "clientId": "legalflow-gateway",
@@ -75,6 +123,42 @@
       "redirectUris": [
         "http://localhost:9000/*"
       ]
+    },
+    {
+      "clientId": "legalflow-user-service",
+      "name": "LegalFlow user-service (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-only-user-service-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "legalflow-notification-service",
+      "name": "LegalFlow notification-service (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-only-notification-service-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "legalflow-platform-service",
+      "name": "LegalFlow platform-service (compte de service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-only-platform-service-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect"
     }
   ],
   "users": [
@@ -86,7 +170,9 @@
       "lastName": "Administrator",
       "emailVerified": true,
       "attributes": {
-        "lawFirmId": ["11111111-1111-1111-1111-111111111111"]
+        "lawFirmId": [
+          "11111111-1111-1111-1111-111111111111"
+        ]
       },
       "credentials": [
         {
@@ -95,7 +181,9 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["ADMIN"]
+      "realmRoles": [
+        "ADMIN"
+      ]
     },
     {
       "username": "lawyer-a",
@@ -105,7 +193,9 @@
       "lastName": "A",
       "emailVerified": true,
       "attributes": {
-        "lawFirmId": ["11111111-1111-1111-1111-111111111111"]
+        "lawFirmId": [
+          "11111111-1111-1111-1111-111111111111"
+        ]
       },
       "credentials": [
         {
@@ -114,7 +204,9 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["LAWYER"]
+      "realmRoles": [
+        "LAWYER"
+      ]
     },
     {
       "username": "lawyer-b",
@@ -124,7 +216,9 @@
       "lastName": "B",
       "emailVerified": true,
       "attributes": {
-        "lawFirmId": ["44444444-4444-4444-4444-444444444444"]
+        "lawFirmId": [
+          "44444444-4444-4444-4444-444444444444"
+        ]
       },
       "credentials": [
         {
@@ -133,11 +227,244 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["LAWYER"]
+      "realmRoles": [
+        "LAWYER"
+      ]
+    },
+    {
+      "username": "service-account-legalflow-user-service",
+      "enabled": true,
+      "serviceAccountClientId": "legalflow-user-service",
+      "realmRoles": [],
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    },
+    {
+      "username": "service-account-legalflow-platform-service",
+      "enabled": true,
+      "serviceAccountClientId": "legalflow-platform-service",
+      "realmRoles": [],
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    },
+    {
+      "username": "service-account-legalflow-notification-service",
+      "enabled": true,
+      "serviceAccountClientId": "legalflow-notification-service",
+      "realmRoles": [
+        "SERVICE_CONTACT_LOOKUP"
+      ]
+    },
+    {
+      "username": "platform-admin",
+      "enabled": true,
+      "email": "platform-admin@dev-only.legalflow.local",
+      "firstName": "DEV ONLY Platform",
+      "lastName": "Admin",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "platform-admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PLATFORM_ADMIN"
+      ]
+    },
+    {
+      "username": "secretary-a",
+      "enabled": true,
+      "email": "secretary-a@dev-only.legalflow.local",
+      "firstName": "DEV ONLY Secretary",
+      "lastName": "A",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "secretary-a",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SECRETARY"
+      ],
+      "attributes": {
+        "lawFirmId": [
+          "11111111-1111-1111-1111-111111111111"
+        ]
+      }
+    },
+    {
+      "username": "lawyer-a2",
+      "enabled": true,
+      "email": "lawyer-a2@dev-only.legalflow.local",
+      "firstName": "DEV ONLY Lawyer",
+      "lastName": "A2",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "lawyer-a2",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "LAWYER"
+      ],
+      "attributes": {
+        "lawFirmId": [
+          "11111111-1111-1111-1111-111111111111"
+        ]
+      }
     }
   ],
-  "requiredActions": [],
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 10,
+      "config": {}
+    },
+    {
+      "alias": "TERMS_AND_CONDITIONS",
+      "name": "Terms and Conditions",
+      "providerId": "TERMS_AND_CONDITIONS",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 50,
+      "config": {}
+    },
+    {
+      "alias": "delete_account",
+      "name": "Delete Account",
+      "providerId": "delete_account",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 60,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register",
+      "name": "Webauthn Register",
+      "providerId": "webauthn-register",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 70,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register-passwordless",
+      "name": "Webauthn Register Passwordless",
+      "providerId": "webauthn-register-passwordless",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 80,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_PROFILE",
+      "name": "Verify Profile",
+      "providerId": "VERIFY_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 90,
+      "config": {}
+    },
+    {
+      "alias": "delete_credential",
+      "name": "Delete Credential",
+      "providerId": "delete_credential",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 100,
+      "config": {}
+    },
+    {
+      "alias": "update_user_locale",
+      "name": "Update User Locale",
+      "providerId": "update_user_locale",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 1000,
+      "config": {}
+    }
+  ],
   "attributes": {
     "frontendUrl": "http://localhost:8080"
+  },
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "ar",
+    "en"
+  ],
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": false,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@legalflow.local",
+    "fromDisplayName": "LegalFlow",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"phone\", \"displayName\": \"Phone\", \"validations\": {\"length\": {\"max\": 32}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"lawFirmId\", \"displayName\": \"${lawFirmId}\", \"validations\": {}, \"annotations\": {}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"clientId\", \"displayName\": \"${clientId}\", \"validations\": {}, \"annotations\": {}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
   }
 }

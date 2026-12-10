@@ -16,11 +16,12 @@ import {
   formatFileSize,
   validateUploadFile
 } from '../../utils/documents';
+import { getRuntimeLocale } from '../../i18n/runtime.js';
 
 function formatDate(value) {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime())
-    ? date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? date.toLocaleDateString(getRuntimeLocale(), { day: 'numeric', month: 'long', year: 'numeric' })
     : '—';
 }
 

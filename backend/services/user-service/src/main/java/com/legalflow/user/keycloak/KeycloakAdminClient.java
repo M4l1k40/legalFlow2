@@ -1,6 +1,8 @@
 package com.legalflow.user.keycloak;
 
 import com.legalflow.user.config.KeycloakProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -32,6 +34,8 @@ import java.util.function.Supplier;
  */
 @Component
 public class KeycloakAdminClient {
+
+    private static final Logger log = LoggerFactory.getLogger(KeycloakAdminClient.class);
 
     private static final ParameterizedTypeReference<List<KeycloakUser>> USER_LIST = new ParameterizedTypeReference<>() {
     };
@@ -301,7 +305,18 @@ public class KeycloakAdminClient {
                         .body(form)
                         .retrieve()
                         .body(RAW_MAP);
+            } catch (RestClientResponseException exception) {
+                // Cause réelle dans les journaux (jamais le secret) : 401 = secret du realm différent de celui du service.
+                log.error("Keycloak token request refused for client '{}' (HTTP {}): {}. "
+                                + "Le secret du compte de service ne correspond pas au realm : relancez la pile "
+                                + "(le conteneur keycloak-sync resynchronise les secrets) ou faites start.ps1 -Reset.",
+                        properties.clientId(), exception.getStatusCode().value(),
+                        abbreviate(exception.getResponseBodyAsString()));
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Could not obtain a Keycloak service account token.");
             } catch (RestClientException exception) {
+                log.error("Keycloak unreachable at {} ({}). Le conteneur keycloak est-il démarré et sain ?",
+                        properties.baseUrl(), exception.getClass().getSimpleName());
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                         "Could not obtain a Keycloak service account token.");
             }
@@ -316,6 +331,14 @@ public class KeycloakAdminClient {
             tokenExpiresAt = Instant.now().plusSeconds(seconds);
             return cachedToken;
         }
+    }
+
+    private static String abbreviate(String body) {
+        if (body == null) {
+            return "";
+        }
+        String flat = body.replaceAll("\\s+", " ").trim();
+        return flat.length() > 200 ? flat.substring(0, 200) + "…" : flat;
     }
 
     private <T> T call(Supplier<T> action) {

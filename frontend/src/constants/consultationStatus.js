@@ -1,4 +1,5 @@
 // Correspond à l'enum ConsultationStatus du consultation-service
+import { getRuntimeLocale } from '../i18n/runtime.js';
 export const CONSULTATION_STATUS = {
   PENDING: { label: 'En attente', tone: 'amber' },
   ASSIGNED: { label: 'Assignée', tone: 'blue' },
@@ -32,7 +33,7 @@ export function formatDateTime(value) {
     return '—';
   }
 
-  return date.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleString(getRuntimeLocale(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 export function sortByCreatedAtDesc(items) {

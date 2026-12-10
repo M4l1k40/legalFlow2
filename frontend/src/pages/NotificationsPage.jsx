@@ -8,6 +8,7 @@ import { NOTIFICATIONS_CHANGED_EVENT } from '../components/notifications/Notific
 import useAction from '../hooks/useAction';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { getRuntimeLocale } from '../i18n/runtime.js';
 
 const REFRESH_INTERVAL_MS = 15000;
 
@@ -43,7 +44,7 @@ const DELIVERY_TONES = { SENT: 'emerald', FAILED: 'rose', PENDING: 'amber' };
 function formatDate(value) {
   if (!value) return '';
   const date = new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(value) ? value : `${value}Z`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('fr-FR');
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(getRuntimeLocale());
 }
 
 /** Charge la liste et la rafraîchit en arrière-plan, sans repasser par l'état « chargement » à chaque cycle. */
