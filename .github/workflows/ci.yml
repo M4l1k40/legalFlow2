@@ -72,7 +72,6 @@ jobs:
           cache: maven
           cache-dependency-path: '**/pom.xml'
       - name: Install shared library for dependent modules
-        if: contains(fromJSON('["case-service","consultation-service","notification-service"]'), matrix.module)
         working-directory: infrastructure/legalflow-events
         run: mvn -B install -DskipTests
       - name: Verify backend module
