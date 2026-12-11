@@ -7,6 +7,7 @@ import useApi from '../../hooks/useApi';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { formatDateTime } from '../../utils/appointments';
+import { getRuntimeLocale } from '../../i18n/runtime.js';
 
 // Correspond aux enums du judicial-service
 const CASE_STATUS = {
@@ -28,7 +29,7 @@ const HEARING_STATUS = {
 function formatDay(value) {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime())
-    ? date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? date.toLocaleDateString(getRuntimeLocale(), { day: 'numeric', month: 'long', year: 'numeric' })
     : '—';
 }
 

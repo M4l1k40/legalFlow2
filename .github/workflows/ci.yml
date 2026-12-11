@@ -72,7 +72,6 @@ jobs:
           cache: maven
           cache-dependency-path: '**/pom.xml'
       - name: Install shared library for dependent modules
-        if: contains(fromJSON('["case-service","consultation-service","notification-service"]'), matrix.module)
         working-directory: infrastructure/legalflow-events
         run: mvn -B install -DskipTests
       - name: Verify backend module
@@ -188,6 +187,10 @@ jobs:
             notification-service.tags=infrastructure-notification-service
             notification-service.cache-from=type=gha,scope=legalflow-notification-service
             notification-service.cache-to=type=gha,scope=legalflow-notification-service,mode=max,ignore-error=true
+            platform-service.tags=infrastructure-platform-service
+            platform-service.cache-from=type=gha,scope=legalflow-platform-service
+            platform-service.cache-to=type=gha,scope=legalflow-platform-service,mode=max,ignore-error=true
+            frontend.tags=infrastructure-frontend
             user-service.tags=infrastructure-user-service
             user-service.cache-from=type=gha,scope=legalflow-user-service
             user-service.cache-to=type=gha,scope=legalflow-user-service,mode=max,ignore-error=true
@@ -202,11 +205,17 @@ jobs:
             gateway.context=./backend/gateway
             judicial-service.context=./backend/services/judicial-service
             notification-service.context=./backend/services/notification-service
+            platform-service.context=./backend/services/platform-service
+            frontend.context=./frontend
             user-service.context=./backend/services/user-service
 
             case-service.contexts.events=./infrastructure/legalflow-events
             consultation-service.contexts.events=./infrastructure/legalflow-events
             notification-service.contexts.events=./infrastructure/legalflow-events
+            appointment-service.contexts.events=./infrastructure/legalflow-events
+            billing-service.contexts.events=./infrastructure/legalflow-events
+            deadline-service.contexts.events=./infrastructure/legalflow-events
+            judicial-service.contexts.events=./infrastructure/legalflow-events
 
       - name: Start Docker Compose stack
         run: docker compose -p infrastructure -f infrastructure/docker-compose.yml -f infrastructure/docker-compose.user-service.yml up -d

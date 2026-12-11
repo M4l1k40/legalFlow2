@@ -1,4 +1,5 @@
 import { isActiveCase } from '../constants/caseStatus.js';
+import { getRuntimeLocale } from '../i18n/runtime.js';
 
 // Calculs purs des chiffres des tableaux de bord : aucune donnée n'est inventée, tout vient des API.
 // Chaque fonction reçoit « now » pour être testable.
@@ -31,7 +32,7 @@ export function validDate(value) {
 
 export function formatShortDate(value) {
   const date = validDate(value);
-  return date ? date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '—';
+  return date ? date.toLocaleDateString(getRuntimeLocale(), { day: 'numeric', month: 'long' }) : '—';
 }
 
 export function formatTime(value) {

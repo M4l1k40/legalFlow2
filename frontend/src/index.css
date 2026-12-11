@@ -1,45 +1,256 @@
 @import 'tailwindcss';
 
+/* ---------- Design tokens ----------
+   Les pages utilisent les classes « slate / blue / emerald… » de Tailwind : on redéfinit ici ces échelles
+   (marine encre + accent laiton) pour que toute l'application adopte l'identité LegalFlow, clair comme sombre. */
+@theme {
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Cormorant Garamond', 'Fraunces', 'Georgia', 'Times New Roman', serif;
+
+  --color-slate-50: #faf7f2;
+  --color-slate-100: #f3eee6;
+  --color-slate-200: #e7e0d3;
+  --color-slate-300: #d3c9b8;
+  --color-slate-400: #9aa0b2;
+  --color-slate-500: #6a7690;
+  --color-slate-600: #4b5771;
+  --color-slate-700: #353f58;
+  --color-slate-800: #1f2943;
+  --color-slate-900: #131c35;
+  --color-slate-950: #0a1226;
+
+  --color-brand-50: #fbf6ea;
+  --color-brand-100: #f4e8c8;
+  --color-brand-200: #ead29a;
+  --color-brand-400: #d4a64a;
+  --color-brand-500: #b8893b;
+  --color-brand-600: #9a6f2b;
+  --color-brand-700: #7a5521;
+
+  --color-blush-50: #fdf4f4;
+  --color-blush-100: #f9e6e7;
+  --color-blush-200: #f0cfd2;
+  --color-blush-400: #dba3a9;
+  --color-blush-600: #b9707a;
+
+  --shadow-card: 0 1px 2px rgb(19 28 53 / 0.04), 0 8px 24px -12px rgb(19 28 53 / 0.12);
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+}
+
+/* ---------- Thème sombre : on inverse les échelles ---------- */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-white: #182240;
+  --color-slate-50: #111a33;
+  --color-slate-100: #1a2442;
+  --color-slate-200: #28345a;
+  --color-slate-300: #3a4870;
+  --color-slate-400: #7c89a6;
+  --color-slate-500: #98a4bd;
+  --color-slate-600: #b3bdd1;
+  --color-slate-700: #ccd3e2;
+  --color-slate-800: #e2e7f1;
+  --color-slate-900: #f2f4f9;
+  --color-slate-950: #060b1a;
+
+  --color-blue-50: #14264d;   --color-blue-100: #1b3566;   --color-blue-200: #27478a;   --color-blue-700: #9cc0ff;
+  --color-emerald-50: #0f2f27; --color-emerald-100: #124035; --color-emerald-200: #1c5c4b; --color-emerald-700: #6fe0b9;
+  --color-amber-50: #33270d;  --color-amber-100: #44330f;  --color-amber-200: #5f4814;  --color-amber-300: #7a5e1b;
+  --color-amber-700: #f2c96a; --color-amber-800: #f5d487; --color-amber-900: #f8e0a8;
+  --color-rose-50: #3a1520;   --color-rose-100: #4b1a28;   --color-rose-200: #6b2638;   --color-rose-600: #ff8fa6; --color-rose-700: #ff9fb3;
+  --color-violet-50: #271a4a; --color-violet-100: #33235f; --color-violet-200: #4a3586; --color-violet-700: #c0aaff;
+  --color-cyan-100: #0f3640;  --color-cyan-700: #6fdcef;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+}
+
 :root {
-  font-family: 'Inter', 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
-  font-weight: 400;
-  color: #0f172a;
-  background: #f8fafc;
+  color: var(--color-slate-900);
+  background: var(--color-slate-50);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-html,
-body,
-#root {
-  min-height: 100%;
-  height: 100%;
-  margin: 0;
+html, body, #root { min-height: 100%; height: 100%; margin: 0; }
+body { min-height: 100vh; background: var(--color-slate-50); }
+* { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; }
+button:not(:disabled) { cursor: pointer; }
+
+h1, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+
+:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; border-radius: 6px; }
+
+[dir='rtl'] { text-align: right; }
+[dir='ltr'] { text-align: left; }
+
+::selection { background: var(--color-brand-200); color: #131c35; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-slate-300); border-radius: 999px; border: 2px solid var(--color-slate-50); }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-slate-100) 25%, var(--color-slate-200) 37%, var(--color-slate-100) 63%);
+  background-size: 400% 100%;
+  animation: var(--animate-shimmer);
+  border-radius: 12px;
 }
 
-body {
-  min-height: 100vh;
-  background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+.bg-grid {
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
-* {
-  box-sizing: border-box;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+/* Zones « encre » (barre latérale, héros de connexion) : elles gardent la palette claire d'origine,
+   même en thème sombre, pour rester sombres et lisibles. */
+.ink-scope {
+  --color-white: #ffffff;
+  --color-slate-50: #faf7f2;
+  --color-slate-100: #f3eee6;
+  --color-slate-200: #e7e0d3;
+  --color-slate-300: #d3c9b8;
+  --color-slate-400: #9aa0b2;
+  --color-slate-500: #6a7690;
+  --color-slate-600: #4b5771;
+  --color-slate-700: #353f58;
+  --color-slate-800: #1f2943;
+  --color-slate-900: #131c35;
+  --color-slate-950: #0a1226;
 }
 
-[dir='rtl'] {
-  text-align: right;
+/* ---------- Identité : dorures, serif élégant, halos ---------- */
+.gold-text {
+  background: linear-gradient(120deg, #f3dca0 0%, #d4a64a 45%, #b8893b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gold-rule { height: 1px; background: linear-gradient(90deg, transparent, var(--color-brand-400), transparent); }
+.hero-bg {
+  background:
+    radial-gradient(60rem 36rem at 85% -10%, rgb(212 166 74 / 0.22), transparent 60%),
+    radial-gradient(40rem 30rem at -10% 110%, rgb(219 163 169 / 0.14), transparent 60%),
+    linear-gradient(160deg, #0a1226 0%, #131c35 55%, #1b2547 100%);
+}
+@keyframes float-soft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.float-soft { animation: float-soft 7s ease-in-out infinite; }
+html { scroll-behavior: smooth; }
+h1, h2, h3, .font-display { font-weight: 600; }
+
+/* Arabe : polices dédiées, pas d'italique synthétique, pas d'espacement de lettres */
+[dir='rtl'] body, [dir='rtl'] { font-family: 'Tajawal', 'Inter', 'Segoe UI', system-ui, sans-serif; }
+[dir='rtl'] h1, [dir='rtl'] h2, [dir='rtl'] h3, [dir='rtl'] h4, [dir='rtl'] .font-display {
+  font-family: 'Noto Naskh Arabic', 'Tajawal', serif; font-weight: 700; letter-spacing: 0; line-height: 1.35;
+}
+[dir='rtl'] .italic { font-style: normal; }
+[dir='rtl'] .uppercase { letter-spacing: 0; text-transform: none; }
+[dir='rtl'] .tracking-\[0\.22em\], [dir='rtl'] .tracking-\[0\.2em\], [dir='rtl'] .tracking-\[0\.18em\], [dir='rtl'] .tracking-\[0\.16em\] { letter-spacing: 0; }
+
+/* =====================================================================================================
+   Identité « Dame Justice » : bronze doré sur marine nuit, rayons de lumière, poussière d'or, mouvement.
+   ===================================================================================================== */
+
+/* Apparition au défilement (composant Reveal) */
+.reveal { opacity: 0; transform: translateY(26px) scale(0.985); transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); transition-delay: var(--reveal-delay, 0ms); will-change: opacity, transform; }
+.reveal[data-shown='true'] { opacity: 1; transform: none; }
+.reveal-left { transform: translateX(-34px); }
+[dir='rtl'] .reveal-left { transform: translateX(34px); }
+
+/* Or animé */
+@keyframes gold-sheen { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+.gold-text { background-size: 200% auto; animation: gold-sheen 6s linear infinite; }
+.gold-text-static { animation: none; }
+
+/* Aurore et lueurs derrière les héros */
+@keyframes aurora-drift { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(3%, -4%, 0) scale(1.08); } }
+.aurora::before, .aurora::after { content: ''; position: absolute; border-radius: 9999px; filter: blur(70px); pointer-events: none; animation: aurora-drift 14s ease-in-out infinite; }
+.aurora::before { width: 36rem; height: 36rem; right: -8rem; top: -10rem; background: radial-gradient(circle, rgb(212 166 74 / 0.30), transparent 65%); }
+.aurora::after { width: 30rem; height: 30rem; left: -10rem; bottom: -12rem; background: radial-gradient(circle, rgb(46 91 168 / 0.35), transparent 65%); animation-delay: -6s; }
+
+/* Rayons de lumière qui tournent lentement (comme l'éclaircie de la statue) */
+@keyframes rays-spin { to { transform: rotate(360deg); } }
+.light-rays { position: absolute; inset: -40%; pointer-events: none; opacity: 0.55; mix-blend-mode: screen;
+  background: repeating-conic-gradient(from 0deg at 50% 38%, rgb(243 220 160 / 0.20) 0deg 4deg, transparent 4deg 18deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 38%, #000 0%, transparent 62%); mask-image: radial-gradient(circle at 50% 38%, #000 0%, transparent 62%);
+  animation: rays-spin 90s linear infinite; }
+
+/* Scène « statue » : cadre en arche, parallaxe à la souris, halo pulsant */
+.statue-stage { --mx: 0; --my: 0; position: relative; isolation: isolate; }
+@keyframes halo-pulse { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0.95; transform: scale(1.06); } }
+.statue-halo { position: absolute; inset: -12%; z-index: -1; border-radius: 9999px; background: radial-gradient(circle, rgb(212 166 74 / 0.45), rgb(212 166 74 / 0.08) 55%, transparent 70%); filter: blur(30px); animation: halo-pulse 6s ease-in-out infinite; }
+.statue-frame { position: relative; overflow: hidden; border-radius: 999px 999px 28px 28px; border: 1px solid rgb(243 220 160 / 0.45); box-shadow: 0 0 0 8px rgb(212 166 74 / 0.06), 0 40px 90px -30px rgb(0 0 0 / 0.75), inset 0 0 60px rgb(10 18 38 / 0.5); aspect-ratio: 2 / 3; background: #0a1226; }
+.statue-frame img.statue-photo { position: absolute; inset: -4%; width: 108%; height: 108%; max-width: none; object-fit: cover; object-position: 50% 30%; transform: translate3d(calc(var(--mx) * -14px), calc(var(--my) * -10px), 0) scale(1.04); transition: transform 0.25s ease-out; }
+.statue-frame::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgb(10 18 38 / 0.65) 100%); pointer-events: none; }
+.statue-frame .light-rays { inset: -60%; opacity: 0.45; z-index: 1; }
+.statue-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.float-chip { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 9999px; border: 1px solid rgb(243 220 160 / 0.35); background: rgb(10 18 38 / 0.72); padding: 0.5rem 0.9rem; font-size: 0.75rem; font-weight: 600; color: #f4e8c8; backdrop-filter: blur(10px); box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.6); animation: float-soft 6s ease-in-out infinite; transform: translate3d(calc(var(--mx) * 10px), calc(var(--my) * 8px), 0); }
+
+/* Statue détourée flottante (pages de connexion, appel final) */
+@keyframes statue-float { 0%, 100% { transform: translateY(0) rotate(-0.4deg); } 50% { transform: translateY(-12px) rotate(0.4deg); } }
+.statue-cutout { animation: statue-float 8s ease-in-out infinite; filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.55)) drop-shadow(0 0 40px rgb(212 166 74 / 0.35)); }
+
+/* Bandeau défilant (domaines d'exercice) */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marquee-track { display: flex; width: max-content; gap: 0.75rem; animation: marquee 48s linear infinite; }
+[dir='rtl'] .marquee-track { animation-direction: reverse; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+/* Cartes : reflet doré qui suit le pointeur */
+.spotlight { position: relative; overflow: hidden; }
+.spotlight::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; background: radial-gradient(260px circle at var(--sx, 50%) var(--sy, 50%), rgb(212 166 74 / 0.18), transparent 70%); }
+.spotlight:hover::before { opacity: 1; }
+
+/* Boutons dorés avec éclat */
+@keyframes btn-glint { 0% { transform: translateX(-130%) skewX(-20deg); } 60%, 100% { transform: translateX(260%) skewX(-20deg); } }
+.btn-gold { position: relative; overflow: hidden; }
+.btn-gold::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent); animation: btn-glint 4.5s ease-in-out infinite; pointer-events: none; }
+
+/* Barre de progression du défilement (pages publiques) */
+.scroll-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; transform-origin: 0 50%; transform: scaleX(var(--progress, 0)); background: linear-gradient(90deg, #f3dca0, #d4a64a, #b8893b); }
+[dir='rtl'] .scroll-progress { transform-origin: 100% 50%; }
+
+/* En-tête public : devient verre fumé quand on défile */
+.public-header { transition: background-color 0.35s, backdrop-filter 0.35s, box-shadow 0.35s; }
+.public-header[data-scrolled='true'] { background: rgb(10 18 38 / 0.82); backdrop-filter: blur(14px); box-shadow: 0 8px 30px -12px rgb(0 0 0 / 0.6); border-bottom: 1px solid rgb(243 220 160 / 0.14); }
+
+/* Étapes : le trait se dessine quand la section apparaît */
+.hairline-draw { transform: scaleX(0); transform-origin: left; transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
+[dir='rtl'] .hairline-draw { transform-origin: right; }
+.reveal[data-shown='true'] .hairline-draw, .hairline-draw[data-shown='true'] { transform: scaleX(1); }
+
+/* Fond « statue » discret pour la barre latérale et les héros internes */
+.sidebar-statue { position: absolute; inset: auto -30px 54px auto; width: 170px; opacity: 0.16; pointer-events: none; animation: statue-float 10s ease-in-out infinite; }
+[dir='rtl'] .sidebar-statue { inset: auto auto 54px -30px; }
+
+/* Entrée des lignes de listes/tableaux */
+@keyframes row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+main#main-content :is(tbody tr, ul > li) { animation: row-in 0.4s ease both; }
+main#main-content tbody tr:nth-child(2) { animation-delay: 0.04s; } main#main-content tbody tr:nth-child(3) { animation-delay: 0.08s; }
+main#main-content tbody tr:nth-child(4) { animation-delay: 0.12s; } main#main-content tbody tr:nth-child(5) { animation-delay: 0.16s; }
+main#main-content tbody tr:nth-child(n + 6) { animation-delay: 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1 !important; transform: none !important; }
+  .light-rays, .aurora::before, .aurora::after, .statue-halo, .statue-cutout, .float-chip, .marquee-track, .btn-gold::after, .gold-text { animation: none !important; }
 }
 
-[dir='ltr'] {
-  text-align: left;
-}
+/* Fondu de page sans transformation (une transformation casserait les éléments `fixed` des pages) */
+@keyframes page-fade { from { opacity: 0; } to { opacity: 1; } }
+.page-fade { animation: page-fade 0.5s ease both; }

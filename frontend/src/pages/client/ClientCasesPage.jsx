@@ -3,6 +3,7 @@ import PageHeader from '../../components/common/PageHeader';
 import SectionCard from '../../components/common/SectionCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import useApi from '../../hooks/useApi';
+import { getRuntimeLocale } from '../../i18n/runtime.js';
 
 // Correspond à l'enum CaseStatus du case-service
 const STATUS_DISPLAY = {
@@ -24,7 +25,7 @@ function formatDate(value) {
     return '—';
   }
 
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return date.toLocaleDateString(getRuntimeLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export default function ClientCasesPage() {

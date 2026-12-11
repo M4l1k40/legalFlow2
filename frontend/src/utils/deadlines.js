@@ -1,4 +1,5 @@
 // Logique pure de la page « Échéances » : regroupement, délais, droits d'action, validation et corps de requête.
+import { getRuntimeLocale } from '../i18n/runtime.js';
 // Les dates du serveur sont des heures locales sans fuseau (LocalDateTime) : on les lit telles quelles.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,7 +21,7 @@ function startOfDay(date) {
 export function formatDueDate(value) {
   const date = parseDateTime(value);
   if (!date) return '—';
-  const day = date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  const day = date.toLocaleDateString(getRuntimeLocale(), { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
   const time = `${String(date.getHours()).padStart(2, '0')}h${String(date.getMinutes()).padStart(2, '0')}`;
   return `${day} à ${time}`;
 }

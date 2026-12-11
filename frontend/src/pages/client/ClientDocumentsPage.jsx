@@ -8,11 +8,12 @@ import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { downloadDocumentFile } from '../../utils/downloadFile';
 import { describeDocumentError, formatFileSize } from '../../utils/documents';
+import { getRuntimeLocale } from '../../i18n/runtime.js';
 
 function formatDate(value) {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime())
-    ? date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? date.toLocaleDateString(getRuntimeLocale(), { day: 'numeric', month: 'long', year: 'numeric' })
     : '—';
 }
 
@@ -28,13 +29,9 @@ export default function ClientDocumentsPage() {
 
   useEffect(() => {
     if (authLoading || !isAuthenticated || casesState.loading) return undefined;
-    if (casesState.error) {
-      setDocs({ loading: false, error: casesState.error, groups: [] });
-      return undefined;
-    }
+    if (casesState.error) return undefined; // l'erreur est affichée telle quelle (voir `error` ci-dessous)
     let active = true;
     const cases = Array.isArray(casesState.data) ? casesState.data : [];
-    setDocs((previous) => ({ ...previous, loading: true, error: null }));
     Promise.all(
       cases.map((item) =>
         api.get(`/api/documents/case/${item.id}`).then((list) => ({ case: item, documents: Array.isArray(list) ? list : [] }))
@@ -68,9 +65,9 @@ export default function ClientDocumentsPage() {
         <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{downloadError}</div>
       ) : null}
       <AsyncState
-        loading={casesState.loading || docs.loading}
-        error={docs.error}
-        onRetry={() => { casesState.refetch(); setReload((key) => key + 1); }}
+        loading={casesState.loading || (docs.loading && !casesState.error)}
+        error={casesState.error || docs.error}
+        onRetry={() => { casesState.refetch(); setDocs((previous) => ({ ...previous, loading: true, error: null })); setReload((key) => key + 1); }}
         isEmpty={visible.length === 0}
         emptyMessage="Aucun document partagé pour le moment."
         loadingMessage="Chargement de vos documents…"

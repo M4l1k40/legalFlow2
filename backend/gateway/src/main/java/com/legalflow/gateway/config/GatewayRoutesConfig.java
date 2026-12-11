@@ -32,6 +32,8 @@ public class GatewayRoutesConfig {
                 .orElse("http://notification-service:8087");
         String userServiceUrl = Optional.ofNullable(System.getenv("USER_SERVICE_URL"))
                 .orElse("http://user-service:8090");
+        String platformServiceUrl = Optional.ofNullable(System.getenv("PLATFORM_SERVICE_URL"))
+                .orElse("http://platform-service:8091");
 
         return builder.routes()
                 .route("client-service", route -> route
@@ -86,6 +88,16 @@ public class GatewayRoutesConfig {
                         .path("/api/users/**")
                         .filters(filter -> filter.stripPrefix(1))
                         .uri(userServiceUrl))
+                // Inscription publique (client / cabinet) : sans jeton ; limitée en débit par le platform-service.
+                .route("platform-public", route -> route
+                        .path("/api/public/**")
+                        .filters(filter -> filter.stripPrefix(1))
+                        .uri(platformServiceUrl))
+                // Annuaire, demandes de service, administration de la plateforme.
+                .route("platform-service", route -> route
+                        .path("/api/platform/**")
+                        .filters(filter -> filter.stripPrefix(1))
+                        .uri(platformServiceUrl))
                 .build();
     }
 }
