@@ -1106,5 +1106,6 @@ export default {
   "Rappels automatiques d’échéance": "تذكيرات آلية بالآجال",
   "Langues : français et arabe": "اللغتان: الفرنسية والعربية",
   "Statue dorée de la Justice": "تمثال العدالة الذهبي",
-  "Statue dorée de la Justice, balance et épée, sous un ciel lumineux": "تمثال العدالة الذهبي بميزانه وسيفه تحت سماء مضيئة"
+  "Statue dorée de la Justice, balance et épée, sous un ciel lumineux": "تمثال العدالة الذهبي بميزانه وسيفه تحت سماء مضيئة",
+  "Annuler le rendez-vous": "إلغاء الموعد"
 };
