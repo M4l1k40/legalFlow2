@@ -14,6 +14,7 @@ import {
   profileToForm,
   validateProfile
 } from '../../utils/clientProfile';
+import { getRuntimeLocale } from '../../i18n/runtime.js';
 
 const LANGUAGE_LABELS = {
   fr: 'Français',
@@ -30,7 +31,7 @@ function formatDate(value, language) {
     return '—';
   }
 
-  return date.toLocaleDateString(language === 'ar' ? 'ar-MA' : 'fr-FR', {
+  return date.toLocaleDateString(language === 'ar' ? 'ar-MA' : getRuntimeLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric'

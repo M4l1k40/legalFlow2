@@ -54,7 +54,7 @@ services:
       # Une fois le realm créé, legalflow-realm.json n'est plus réimporté : pour repartir de zéro,
       # `docker compose rm -sf keycloak` puis `docker volume rm infrastructure_legalflow_keycloak_data`.
       - legalflow_keycloak_data:/opt/keycloak/data
-      - ./keycloak:/opt/keycloak/data/import
+      - ./keycloak/legalflow-realm.json:/opt/keycloak/data/import/legalflow-realm.json:ro
     healthcheck:
       test: ["CMD-SHELL", "bash -lc 'exec 3<>/dev/tcp/127.0.0.1/8080; echo -e \"GET /realms/legalflow/.well-known/openid-configuration HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3; grep -q \"\"issuer\"\" <&3' || exit 1"]
       interval: 10s
@@ -71,7 +71,14 @@ services:
     depends_on:
       keycloak:
         condition: service_healthy
+      user-service:
+        condition: service_started
+      platform-service:
+        condition: service_started
     environment:
+      USER_SERVICE_URL: http://user-service:8090
+      PLATFORM_SERVICE_URL: http://platform-service:8091
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       CLIENT_SERVICE_URL: http://client-service:8081
       CASE_SERVICE_URL: http://case-service:8082
       JUDICIAL_SERVICE_URL: http://judicial-service:8084
@@ -104,6 +111,7 @@ services:
       keycloak:
         condition: service_healthy
     environment:
+      USER_SERVICE_URL: http://user-service:8090
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/legalflow
       SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
       SPRING_DATASOURCE_USERNAME: legalflow
@@ -180,6 +188,8 @@ services:
     build:
       context: ../backend/services/judicial-service
       dockerfile: Dockerfile
+      additional_contexts:
+        events: ./legalflow-events
     container_name: legalflow-judicial-service
     depends_on:
       judicial-db:
@@ -267,6 +277,8 @@ services:
     build:
       context: ../backend/services/deadline-service
       dockerfile: Dockerfile
+      additional_contexts:
+        events: ./legalflow-events
     container_name: legalflow-deadline-service
     depends_on:
       deadline-db:
@@ -311,6 +323,8 @@ services:
     build:
       context: ../backend/services/billing-service
       dockerfile: Dockerfile
+      additional_contexts:
+        events: ./legalflow-events
     container_name: legalflow-billing-service
     depends_on:
       billing-db:
@@ -398,6 +412,8 @@ services:
     build:
       context: ../backend/services/appointment-service
       dockerfile: Dockerfile
+      additional_contexts:
+        events: ./legalflow-events
     container_name: legalflow-appointment-service
     depends_on:
       appointment-db:
@@ -491,6 +507,127 @@ services:
       - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
+  user-service:
+    build:
+      context: ../backend/services/user-service
+      dockerfile: Dockerfile
+    container_name: legalflow-user-service
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      client-service:
+        condition: service_started
+    environment:
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      KEYCLOAK_REALM: legalflow
+      KEYCLOAK_ADMIN_CLIENT_ID: legalflow-user-service
+      # Secret de DÉVELOPPEMENT (déclaré dans le realm importé) : à remplacer en production.
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-dev-only-user-service-secret}
+      CLIENT_SERVICE_URL: http://client-service:8081
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/legalflow/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/legalflow
+    ports:
+      - "8090:8090"
+    restart: unless-stopped
+
+  platform-db:
+    image: postgres:17-alpine
+    container_name: legalflow-platform-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: platform_db
+      POSTGRES_USER: platform_user
+      POSTGRES_PASSWORD: platform_password
+    ports:
+      - "5441:5432"
+    volumes:
+      - legalflow_platform_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "platform_user", "-d", "platform_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Inscription des clients et des cabinets, validation des cabinets, annuaire, demandes de service.
+  platform-service:
+    build:
+      context: ../backend/services/platform-service
+      dockerfile: Dockerfile
+    container_name: legalflow-platform-service
+    depends_on:
+      platform-db:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://platform-db:5432/platform_db
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_DATASOURCE_USERNAME: platform_user
+      SPRING_DATASOURCE_PASSWORD: platform_password
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      KEYCLOAK_REALM: legalflow
+      KEYCLOAK_ADMIN_CLIENT_ID: legalflow-platform-service
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${PLATFORM_SERVICE_CLIENT_SECRET:-dev-only-platform-service-secret}
+      CLIENT_SERVICE_URL: http://client-service:8081
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@legalflow.local}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/legalflow/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/legalflow
+    ports:
+      - "8091:8091"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:9000}
+        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-http://localhost:8080}
+        VITE_KEYCLOAK_REALM: ${VITE_KEYCLOAK_REALM:-legalflow}
+        VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-legalflow-frontend}
+    container_name: legalflow-frontend
+    depends_on:
+      gateway:
+        condition: service_healthy
+    ports:
+      - "5173:8080"   # même port que `npm run dev` : seule origine autorisée par Keycloak et la gateway
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.3.1
+    container_name: legalflow-prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - legalflow_prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.6.1
+    container_name: legalflow-grafana
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/legalflow-overview.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - legalflow_grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
 volumes:
   legalflow_keycloak_data:
   legalflow_rabbitmq_data:
@@ -504,3 +641,6 @@ volumes:
   legalflow_appointment_postgres_data:
   legalflow_notification_postgres_data:
   legalflow_document_files:
+  legalflow_platform_postgres_data:
+  legalflow_prometheus_data:
+  legalflow_grafana_data:

@@ -1,4 +1,5 @@
 // Correspond à l'enum CaseStatus du case-service
+import { getRuntimeLocale } from '../i18n/runtime.js';
 export const STATUS_DISPLAY = {
   OPEN: { label: 'Ouvert', tone: 'blue' },
   IN_PROGRESS: { label: 'En cours', tone: 'emerald' },
@@ -31,7 +32,7 @@ export function formatDate(value) {
     return '—';
   }
 
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return date.toLocaleDateString(getRuntimeLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export function sortByCreatedAtDesc(items) {

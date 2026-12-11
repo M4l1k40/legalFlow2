@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import Keycloak from 'keycloak-js';
 import { getHomePath } from '../utils/roleHome';
+import { useLanguage } from './LanguageContext';
 
 const keycloakConfig = {
   url: import.meta.env.VITE_KEYCLOAK_URL || 'http://localhost:8080',
@@ -53,6 +54,7 @@ function buildUser(parsed) {
 }
 
 export function AuthProvider({ children }) {
+  const { language } = useLanguage();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -86,8 +88,10 @@ export function AuthProvider({ children }) {
 
   const login = async () => {
     try {
+      // `locale` : la page de connexion Keycloak s'affiche dans la langue choisie sur le site.
       await keycloak.login({
-        redirectUri: `${window.location.origin}/login`
+        redirectUri: `${window.location.origin}/login`,
+        locale: language
       });
     } catch (error) {
       console.warn('Keycloak login failed:', error);
@@ -97,7 +101,7 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       await keycloak.logout({
-        redirectUri: `${window.location.origin}/login`
+        redirectUri: `${window.location.origin}/`
       });
     } catch (error) {
       console.warn('Keycloak logout failed:', error);
@@ -113,7 +117,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: !!user,
     hasRole: (role) => user?.roles?.includes(String(role).toLowerCase()) || false,
     roles: user?.roles || []
-  }), [user, loading]);
+  }), [user, loading, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
