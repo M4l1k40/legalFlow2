@@ -36,7 +36,7 @@ const TYPE_LABELS = {
   HEARING_STATUS_CHANGED: 'Audience modifiée'
 };
 
-const CHANNEL_LABELS = { EMAIL: 'Email', WHATSAPP: 'WhatsApp' };
+const CHANNEL_LABELS = { EMAIL: 'Email', WHATSAPP: 'WhatsApp', IN_APP: 'Application' };
 const DELIVERY_LABELS = { SENT: 'Envoyée', FAILED: 'Envoi échoué', PENDING: 'En attente' };
 const DELIVERY_TONES = { SENT: 'emerald', FAILED: 'rose', PENDING: 'amber' };
 
@@ -167,7 +167,7 @@ export default function NotificationsPage() {
                       {notification.channel ? ` · ${CHANNEL_LABELS[notification.channel] || notification.channel}` : ''}
                     </StatusBadge>
                   </div>
-                  <p className="mt-1 text-sm text-slate-700">{notification.message}</p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{notification.message}</p>
                   {notification.status === 'FAILED' && notification.errorMessage ? (
                     <p className="mt-1 text-xs text-rose-600">{notification.errorMessage}</p>
                   ) : null}

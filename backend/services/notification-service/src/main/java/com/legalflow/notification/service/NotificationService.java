@@ -14,8 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 @Service
 public class NotificationService {
@@ -66,7 +70,11 @@ public class NotificationService {
     public List<NotificationResponse> getAll() {
         UUID lawFirmId = TenantContext.requireLawFirmId();
         UUID recipientId = TenantContext.requireRecipientId();
-        return notificationRepository.findAllByLawFirmIdAndRecipientIdOrderByCreatedAtDesc(lawFirmId, recipientId)
+        return withOfficeInbox(
+                        notificationRepository.findAllByLawFirmIdAndRecipientIdOrderByCreatedAtDesc(
+                                lawFirmId, recipientId),
+                        () -> notificationRepository.findAllByLawFirmIdAndRecipientIdOrderByCreatedAtDesc(
+                                lawFirmId, lawFirmId))
                 .stream()
                 .map(NotificationResponse::from)
                 .toList();
@@ -76,8 +84,11 @@ public class NotificationService {
     public List<NotificationResponse> getUnread() {
         UUID lawFirmId = TenantContext.requireLawFirmId();
         UUID recipientId = TenantContext.requireRecipientId();
-        return notificationRepository
-                .findAllByLawFirmIdAndRecipientIdAndReadFalseOrderByCreatedAtDesc(lawFirmId, recipientId)
+        return withOfficeInbox(
+                        notificationRepository.findAllByLawFirmIdAndRecipientIdAndReadFalseOrderByCreatedAtDesc(
+                                lawFirmId, recipientId),
+                        () -> notificationRepository.findAllByLawFirmIdAndRecipientIdAndReadFalseOrderByCreatedAtDesc(
+                                lawFirmId, lawFirmId))
                 .stream()
                 .map(NotificationResponse::from)
                 .toList();
@@ -107,8 +118,9 @@ public class NotificationService {
     public ReadAllResponse markAllRead() {
         UUID lawFirmId = TenantContext.requireLawFirmId();
         UUID recipientId = TenantContext.requireRecipientId();
-        List<Notification> unread = notificationRepository
-                .findAllByLawFirmIdAndRecipientIdAndReadFalse(lawFirmId, recipientId);
+        List<Notification> unread = withOfficeInbox(
+                notificationRepository.findAllByLawFirmIdAndRecipientIdAndReadFalse(lawFirmId, recipientId),
+                () -> notificationRepository.findAllByLawFirmIdAndRecipientIdAndReadFalse(lawFirmId, lawFirmId));
         if (unread.isEmpty()) {
             return new ReadAllResponse(0);
         }
@@ -123,10 +135,24 @@ public class NotificationService {
         notificationRepository.delete(findOwnedNotification(id));
     }
 
+    /** Les secrétaires voient aussi la boîte commune du cabinet, de la plus récente à la plus ancienne. */
+    private List<Notification> withOfficeInbox(List<Notification> own, Supplier<List<Notification>> office) {
+        if (!TenantContext.isSecretary()) {
+            return own;
+        }
+        return Stream.concat(own.stream(), office.get().stream())
+                .sorted(Comparator.comparing(Notification::getCreatedAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+    }
+
     private Notification findOwnedNotification(UUID id) {
         UUID lawFirmId = TenantContext.requireLawFirmId();
         UUID recipientId = TenantContext.requireRecipientId();
         return notificationRepository.findByIdAndLawFirmIdAndRecipientId(id, lawFirmId, recipientId)
+                .or(() -> TenantContext.isSecretary()
+                        ? notificationRepository.findByIdAndLawFirmIdAndRecipientId(id, lawFirmId, lawFirmId)
+                        : Optional.empty())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Notification not found: " + id));
     }
