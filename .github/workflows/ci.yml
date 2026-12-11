@@ -212,6 +212,10 @@ jobs:
             case-service.contexts.events=./infrastructure/legalflow-events
             consultation-service.contexts.events=./infrastructure/legalflow-events
             notification-service.contexts.events=./infrastructure/legalflow-events
+            appointment-service.contexts.events=./infrastructure/legalflow-events
+            billing-service.contexts.events=./infrastructure/legalflow-events
+            deadline-service.contexts.events=./infrastructure/legalflow-events
+            judicial-service.contexts.events=./infrastructure/legalflow-events
 
       - name: Start Docker Compose stack
         run: docker compose -p infrastructure -f infrastructure/docker-compose.yml -f infrastructure/docker-compose.user-service.yml up -d
