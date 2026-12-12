@@ -2,7 +2,9 @@
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('legalflow-staging', 'legalflow-production')]
-    [string]$Namespace
+    [string]$Namespace,
+
+    [switch]$Seal
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,10 +24,15 @@ $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $secretDirectory = Join-Path $repositoryRoot '.secrets'
 $secretFile = Join-Path $secretDirectory "phase3-$Namespace.json"
 $realmTemplateFile = Join-Path $PSScriptRoot '..\keycloak\legalflow-realm-template.json'
+$sealedDirectory = Join-Path $repositoryRoot "deploy\sealed-secrets\$Namespace"
 
 $kubectl = Get-Command kubectl -ErrorAction SilentlyContinue
 if (-not $kubectl) {
     throw 'kubectl is required on PATH to create the Phase 3 Kubernetes Secrets.'
+}
+
+if ($Seal -and -not (Get-Command kubeseal -ErrorAction SilentlyContinue)) {
+    throw 'kubeseal is required on PATH when -Seal is used.'
 }
 
 $currentContext = (& kubectl config current-context).Trim()
@@ -159,11 +166,28 @@ foreach ($secret in $secretData) {
             $manifestJson,
             (New-Object System.Text.UTF8Encoding($false))
         )
-        & kubectl apply -f $manifestPath | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            throw "kubectl failed while applying Secret $($secret.Name)."
+        if ($Seal) {
+            $sealedYaml = Get-Content -LiteralPath $manifestPath -Raw | & kubeseal --format yaml
+            if ($LASTEXITCODE -ne 0) {
+                throw "kubeseal failed while sealing Secret $($secret.Name)."
+            }
+            if (-not (Test-Path -LiteralPath $sealedDirectory -PathType Container)) {
+                New-Item -ItemType Directory -Path $sealedDirectory | Out-Null
+            }
+            $sealedPath = Join-Path $sealedDirectory ($secret.Name + '.yaml')
+            [System.IO.File]::WriteAllText(
+                $sealedPath,
+                (($sealedYaml -join "`n") + "`n"),
+                (New-Object System.Text.UTF8Encoding($false))
+            )
+            Write-Output "Sealed Secret $($secret.Name) written to $sealedPath."
+        } else {
+            & kubectl apply -f $manifestPath | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                throw "kubectl failed while applying Secret $($secret.Name)."
+            }
+            Write-Output "Applied Secret $($secret.Name) in namespace $Namespace."
         }
-        Write-Output "Applied Secret $($secret.Name) in namespace $Namespace."
     } finally {
         if (Test-Path -LiteralPath $manifestPath) {
             Remove-Item -LiteralPath $manifestPath -Force
