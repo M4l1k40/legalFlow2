@@ -4,3 +4,6 @@ misconfigurations:
   - id: KSV-0014
     expired_at: 2027-03-01
     statement: "SEC-24 : pods infra sans systeme de fichiers racine en lecture seule, a corriger par etapes."
+  - id: KSV-0118
+    expired_at: 2027-03-01
+    statement: "SEC : securityContext par defaut sur les workloads d'infrastructure (postgres, rabbitmq), a durcir par etapes."
