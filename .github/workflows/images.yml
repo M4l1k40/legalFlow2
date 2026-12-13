@@ -12,10 +12,16 @@ on:
       - infrastructure/legalflow-events/**
       - infrastructure/keycloak/**
       - .github/workflows/images.yml
-  # A pull request that edits this workflow builds and scans the images
-  # but never pushes them.
+  # A pull request that touches an image builds and scans it
+  # but never pushes it.
   pull_request:
     paths:
+      - backend/gateway/**
+      - backend/services/user-service/**
+      - backend/services/case-service/**
+      - backend/services/client-service/**
+      - infrastructure/legalflow-events/**
+      - infrastructure/keycloak/**
       - .github/workflows/images.yml
   workflow_dispatch:
 
