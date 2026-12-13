@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: legalflow-user-service-client
+  namespace: legalflow-staging
+spec:
+  encryptedData:
+    client-secret: AgChkW7Vv1VIKAmdS80BCkPhLmqCEuH1rZA9VKu1N7VsOii6IKyGj0hBZH/FQmmfnHSB8jbWYEtE3LQGODBNQu9yxrhCw6/ehq97UZ2eMefFirlV5MkF0m7dp0i04/qRKgsgHYtzmdBqVAiR9RKoFoiA9+RY6jSwxGp7BNGEisdQQCUZNvg8IYgH/DWGJ65ZZKi8RmJFHzIq7MhFryN9ruJdndCDEfXMGp5fMqMe0GF4OwViCEzCqdhoaTbf+ms78pQVc3rgP1YJyllagIl9l9ODOwTrZx5oHapvdW7Itbv2vp9Sy2s6HSAcV7YkVkzJ3Ww0hTwkXLQwSOWwefQX3KA0JRcKYh20baVxJcxFJe1KhK16d4gCdlnG6sPBDvHnJRbGlLPY82SKztSqM/ZIMDxnNlfG7PkHf/MFPBR73ZP8elJkR/WoyP/fmFvG9n1uHBijtO3Y0cBftd1G1km8NkUcZsP/i6N94FwcBqiPd72IvVA1cfHi6dfqFrghLNq2JfXx09nBqF7oT0vhbi73klcRZ23zf4YYW28qMKE3EjQm+36iDaf70le1a/9rGEqjKo/gPGy2vObLBhTZXx9svFHj0BZwhAxh20cf4GAKWOvb31oMtqcySp0lmEppGFkUTOT7VVfZSOHBgFbJO9sN2CoCp3PzwQOV1M7+ZiVsbHFX6p3bfJfLT4n0l8N4P0BzzgiGxAFPIyZ0/Bo2aHHOUOvsnJAYg12rVp2z/kvjNiXm9aNJuestpfNaPQUz
+  template:
+    metadata:
+      name: legalflow-user-service-client
+      namespace: legalflow-staging
+    type: Opaque
