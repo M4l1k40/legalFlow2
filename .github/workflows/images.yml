@@ -1,0 +1,140 @@
+name: Images
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - backend/gateway/**
+      - backend/services/user-service/**
+      - backend/services/case-service/**
+      - backend/services/client-service/**
+      - infrastructure/legalflow-events/**
+      - infrastructure/keycloak/**
+      - .github/workflows/images.yml
+  # A pull request that edits this workflow builds and scans the images
+  # but never pushes them.
+  pull_request:
+    paths:
+      - .github/workflows/images.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: gateway
+            context: backend/gateway
+          - service: user-service
+            context: backend/services/user-service
+          - service: case-service
+            context: backend/services/case-service
+            extra-context: events=infrastructure/legalflow-events
+          - service: client-service
+            context: backend/services/client-service
+          - service: keycloak
+            context: infrastructure/keycloak
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4.4.1
+
+      # GHCR image names must be lowercase.
+      - name: Compute image name
+        id: meta
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "image=ghcr.io/${owner}/legalflow-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          build-contexts: ${{ matrix.extra-context }}
+          load: true
+          push: false
+          provenance: false
+          tags: ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      # The image is scanned before it is published anywhere.
+      - name: Scan image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image and record its digest
+        if: github.event_name != 'pull_request'
+        run: |
+          image="${{ steps.meta.outputs.image }}:${{ github.sha }}"
+          digest="$(docker push "$image" | tee /dev/stderr | grep -oE 'sha256:[0-9a-f]{64}' | tail -n 1)"
+          test -n "$digest"
+          echo "${image%:*}@${digest}" > "digest-${{ matrix.service }}.txt"
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: digest-${{ matrix.service }}
+          path: digest-${{ matrix.service }}.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  # Part 1: only print the file that Argo CD will read.
+  digests:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digest-*
+          merge-multiple: true
+
+      - name: Show the images file
+        run: |
+          {
+            echo '```yaml'
+            echo 'services:'
+            for service in gateway user-service case-service client-service keycloak; do
+              echo "  ${service}:"
+              echo "    image: $(cat "digest-${service}.txt")"
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
