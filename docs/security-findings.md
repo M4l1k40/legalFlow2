@@ -38,6 +38,8 @@ Registre tenu pendant le développement : chaque point est décrit, classé, pui
 | SEC-21 | File d'attente des consultations : tous les avocats du cabinet voient les demandes `PENDING` (non assignées) pour pouvoir les prendre en charge ; le nom du client reste masqué tant qu'il ne leur est pas confié. | Faible | Risque accepté (conception de la file d'accueil) |
 | SEC-22 | Les `lawyerIds` d'un client ne sont pas validés contre l'annuaire des avocats (l'administrateur peut saisir un UUID quelconque). | Faible | Valider via le `user-service` |
 | SEC-23 | Données existantes : après la migration, les anciens clients n'ont aucun avocat en charge et ne sont visibles que de l'administration et du secrétariat. | Info | Les confier depuis la page Clients (administrateur ou secrétaire) |
+| SEC-26 | Spring Boot 3.5 et Spring Framework 6.2 sont en fin de vie depuis le 30 juin 2026 (3.5.16 est la dernière version open source). Trois failles (`CVE-2026-47884`, `CVE-2026-47890`, `CVE-2026-47892`) sont signalées `CRITICAL` par Trivy mais non exploitables dans ce projet (pas de `XsltView`, pas de SSE avec fragments, gateway sur Netty). | Moyenne | Risque accepté jusqu'au 2027-03-01 ; migrer les services vers Spring Boot 4.1 |
+| SEC-27 | L'image Keycloak 26.8.2 conserve deux failles HIGH signalées par Trivy (`glibc` `CVE-2026-136270` et Guava `CVE-2026-102554`), non corrigeables sans nouvelle version de Keycloak. | Moyenne | Risque accepté jusqu'au 2027-01-31 ; mettre à jour Keycloak à la prochaine version corrective, puis retirer les deux exceptions de `.trivyignore.yaml` |
 
 ## 3. Constats fonctionnels (sans risque de sécurité)
 
