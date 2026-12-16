@@ -1,0 +1,13 @@
+# Gitleaks configuration: keep the default rules.
+[extend]
+useDefault = true
+
+# SealedSecret ciphertext is safe to commit. Only values that look like
+# sealed-secrets ciphertext are allowed; plaintext is still reported.
+[[rules]]
+id = "generic-api-key"
+description = "Generic API Key"
+
+[rules.allowlist]
+description = "SealedSecret ciphertext only"
+regexes = ['^Ag[A-Za-z0-9+/]{100,}={0,2}$']
