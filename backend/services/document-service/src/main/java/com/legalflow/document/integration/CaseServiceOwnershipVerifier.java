@@ -1,3 +1,4 @@
+
 package com.legalflow.document.integration;
 
 import com.legalflow.document.security.TenantContext;
@@ -21,15 +22,21 @@ public class CaseServiceOwnershipVerifier {
         this.restClient = caseServiceRestClient;
     }
 
-    public void verifyCaseBelongsToCurrentTenant(UUID caseId) {
+    public CaseDetails getCaseDetails(UUID caseId) {
         JwtAuthenticationToken authentication = TenantContext.requireJwtAuthentication();
         try {
-            restClient.get()
+            CaseDetails details = restClient.get()
                     .uri("/cases/{caseId}", caseId)
                     .header(HttpHeaders.AUTHORIZATION,
                             "Bearer " + authentication.getToken().getTokenValue())
                     .retrieve()
-                    .toBodilessEntity();
+                    .body(CaseDetails.class);
+
+            if (details == null) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Case service returned an empty response.");
+            }
+            return details;
         } catch (RestClientResponseException exception) {
             if (exception.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
                 throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
@@ -41,5 +48,19 @@ public class CaseServiceOwnershipVerifier {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Case service could not verify document ownership.");
         }
+    }
+
+    public void verifyCaseBelongsToCurrentTenant(UUID caseId) {
+        getCaseDetails(caseId);
+    }
+
+    public record CaseDetails(
+            UUID id,
+            UUID lawFirmId,
+            UUID clientId,
+            UUID lawyerId,
+            String reference,
+            String title
+    ) {
     }
 }

@@ -41,13 +41,15 @@ class DocumentServiceStatsTest {
     void setUp() {
         repository = mock(DocumentRepository.class);
         service = new DocumentService(repository, mock(CaseServiceOwnershipVerifier.class));
+
         when(repository.findAllByLawFirmIdOrderByCreatedAtDesc(FIRM_A)).thenReturn(List.of(
                 document(DocumentVisibility.CASE_MEMBERS, LAWYER_ID, NOW.minusHours(2)),
                 document(DocumentVisibility.CASE_MEMBERS, LAWYER_ID, NOW.minusDays(3)),
                 document(DocumentVisibility.CASE_MEMBERS, LAWYER_ID, NOW.minusDays(30)),
                 document(DocumentVisibility.LAWYER_ONLY, LAWYER_ID, NOW.minusHours(1)),
                 document(DocumentVisibility.PRIVATE, OTHER_SECRETARY_ID, NOW.minusHours(1)),
-                document(DocumentVisibility.PRIVATE, SECRETARY_ID, NOW.minusDays(1))));
+                document(DocumentVisibility.PRIVATE, SECRETARY_ID, NOW.minusDays(1))
+        ));
     }
 
     @AfterEach
@@ -56,24 +58,29 @@ class DocumentServiceStatsTest {
     }
 
     @Test
-    void secretaryCountsOnlyWhatSheIsAllowedToSee() {
+    void secretaryCountsAllCabinetPrivateDocumentsButNotLawyerOnly() {
         authenticate(SECRETARY_ID, "SECRETARY");
 
-        DocumentStatsResponse stats = service.getStats(NOW.minusDays(7).atZone(ZONE).toInstant(),
-                NOW.toLocalDate().atStartOfDay(ZONE).toInstant());
+        DocumentStatsResponse stats = service.getStats(
+                NOW.minusDays(7).atZone(ZONE).toInstant(),
+                NOW.toLocalDate().atStartOfDay(ZONE).toInstant()
+        );
 
-        // visibles : 3 documents partagés + son propre document privé ; ni LAWYER_ONLY ni le privé d'une collègue
-        assertEquals(4, stats.total());
-        assertEquals(3, stats.lastSevenDays());
-        assertEquals(1, stats.today());
+        // visibles : 3 documents partagés + 2 documents privés du cabinet.
+        // LAWYER_ONLY reste invisible pour la secrétaire.
+        assertEquals(5, stats.total());
+        assertEquals(4, stats.lastSevenDays());
+        assertEquals(2, stats.today());
     }
 
     @Test
     void adminSeesEverything() {
         authenticate(UUID.randomUUID(), "ADMIN");
 
-        DocumentStatsResponse stats = service.getStats(NOW.minusDays(7).atZone(ZONE).toInstant(),
-                NOW.toLocalDate().atStartOfDay(ZONE).toInstant());
+        DocumentStatsResponse stats = service.getStats(
+                NOW.minusDays(7).atZone(ZONE).toInstant(),
+                NOW.toLocalDate().atStartOfDay(ZONE).toInstant()
+        );
 
         assertEquals(6, stats.total());
         assertEquals(5, stats.lastSevenDays());
@@ -84,26 +91,48 @@ class DocumentServiceStatsTest {
     void windowsAreInclusiveOfTheirStartInstant() {
         authenticate(UUID.randomUUID(), "ADMIN");
 
-        DocumentStatsResponse stats = service.getStats(NOW.minusDays(30).atZone(ZONE).toInstant(),
-                NOW.minusHours(2).atZone(ZONE).toInstant());
+        DocumentStatsResponse stats = service.getStats(
+                NOW.minusDays(30).atZone(ZONE).toInstant(),
+                NOW.minusHours(2).atZone(ZONE).toInstant()
+        );
 
         assertEquals(6, stats.lastSevenDays());
         assertEquals(3, stats.today());
     }
 
-    private Document document(DocumentVisibility visibility, UUID uploadedBy, LocalDateTime createdAt) {
-        Document document = new Document(FIRM_A, CASE_ID, uploadedBy, "file.pdf", "application/pdf", 10L, "documents/file.pdf",
-                "desc", visibility);
+    private Document document(
+            DocumentVisibility visibility,
+            UUID uploadedBy,
+            LocalDateTime createdAt
+    ) {
+        Document document = new Document(
+                FIRM_A,
+                CASE_ID,
+                uploadedBy,
+                "file.pdf",
+                "application/pdf",
+                10L,
+                "documents/file.pdf",
+                "desc",
+                visibility
+        );
+
         ReflectionTestUtils.setField(document, "createdAt", createdAt);
         return document;
     }
 
     private void authenticate(UUID userId, String role) {
-        Jwt jwt = Jwt.withTokenValue("token").header("alg", "none")
+        Jwt jwt = Jwt.withTokenValue("token")
+                .header("alg", "none")
                 .claim("lawFirmId", FIRM_A.toString())
                 .subject(userId.toString())
                 .build();
+
         SecurityContextHolder.getContext().setAuthentication(
-                new JwtAuthenticationToken(jwt, List.of(new SimpleGrantedAuthority("ROLE_" + role))));
+                new JwtAuthenticationToken(
+                        jwt,
+                        List.of(new SimpleGrantedAuthority("ROLE_" + role))
+                )
+        );
     }
 }

@@ -18,6 +18,7 @@ public class NotificationEventMapper {
 
     private static final Map<String, List<String>> RECIPIENT_KEYS = Map.ofEntries(
             Map.entry("CASE_CREATED", List.of("actor", "lawyer")),
+            Map.entry("DOCUMENT_ADDED", List.of("client", "lawyer", "actor")),
             Map.entry("DEADLINE_CREATED", List.of("actor", "creator")),
             Map.entry("DEADLINE_APPROACHING", List.of("creator", "actor")),
             Map.entry("DEADLINE_OVERDUE", List.of("creator", "actor")),
@@ -42,6 +43,7 @@ public class NotificationEventMapper {
 
     private static final Map<String, String> TITLES = Map.ofEntries(
             Map.entry("CASE_CREATED", "Case created"),
+            Map.entry("DOCUMENT_ADDED", "Document added"),
             Map.entry("DEADLINE_CREATED", "Deadline created"),
             Map.entry("DEADLINE_APPROACHING", "Deadline approaching"),
             Map.entry("DEADLINE_OVERDUE", "Deadline overdue"),
