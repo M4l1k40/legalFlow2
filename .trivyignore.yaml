@@ -4,3 +4,20 @@ misconfigurations:
   - id: KSV-0014
     expired_at: 2027-03-01
     statement: "SEC-24 : pods infra sans systeme de fichiers racine en lecture seule, a corriger par etapes."
+
+vulnerabilities:
+  - id: CVE-2026-47884
+    expired_at: 2027-03-01
+    statement: "SEC-26 : XsltView non utilise (API REST JSON, aucune vue rendue). Correctif open source uniquement dans Spring Framework 7.0.9, branche 6.2 en fin de vie depuis juin 2026. Exception jusqu'a la migration vers Spring Boot 4.1."
+  - id: CVE-2026-47890
+    expired_at: 2027-03-01
+    statement: "SEC-26 : flux SSE avec fragments de vue non utilises (classe LOW par Spring). Correctif open source uniquement dans Spring Framework 7.0.9. Exception jusqu'a la migration vers Spring Boot 4.1."
+  - id: CVE-2026-47892
+    expired_at: 2027-03-01
+    statement: "SEC-26 : endpoints fonctionnels WebFlux sous DispatcherServlet non utilises (le gateway tourne sur Netty). Correctif open source uniquement dans Spring Framework 7.0.9. Exception jusqu'a la migration vers Spring Boot 4.1."
+  - id: CVE-2026-136270
+    expired_at: 2027-01-31
+    statement: "SEC-27 : escalade locale glibc (AT_SECURE), exige deja une execution de code dans le conteneur ; l'image Keycloak tourne en non-root sans escalade de privileges ni capabilities. Pas de gestionnaire de paquets dans l'image : correctif attendu dans la base de la prochaine version de Keycloak. Cette exception s'applique a toutes les images : a retirer des que Keycloak est mis a jour."
+  - id: CVE-2026-102554
+    expired_at: 2027-01-31
+    statement: "SEC-27 : Guava (deni de service memoire), exploitable seulement par deserialisation Java de donnees non fiables ; usage non constate dans Keycloak mais non verifie dans son code. Correctif Guava 33.7.2 attendu dans la prochaine version de Keycloak."

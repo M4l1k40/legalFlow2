@@ -43,6 +43,24 @@ Registre tenu pendant le développement : chaque point est décrit, classé, pui
 | SEC-21 | Les avocats du cabinet voient les consultations `PENDING` non assignées (nom du client masqué). | Faible | Risque accepté (conception). |
 | SEC-23 | Anciens clients sans avocat en charge : visibles de l'administration et du secrétariat seulement. | Info | Les confier depuis la page Clients. |
 | SEC-24 | Tribunaux historiques (`law_firm_id` NULL) partagés entre cabinets, en lecture seule. | Info | Chaque cabinet crée désormais les siens ; supprimer les anciens quand plus utilisés. |
+| SEC-09 | Email des clients unique **globalement** (`unique` + `existsByEmail`) : un cabinet peut deviner qu'un email existe chez un autre (erreur `409`). | Moyenne | Migration Flyway (unicité par cabinet) |
+| SEC-10 | Tribunaux et juges sans `lawFirmId` : partagés et modifiables entre cabinets par tout avocat ou administrateur. | Élevée | Migration Flyway (données propres à chaque cabinet) |
+| SEC-11 | Documents : `storageKey` fournie par l'appelant, aucun upload réel. Risque latent : une clé forgée pourrait viser le fichier d'un autre cabinet. | Moyenne | Étape 7 — documents réels (clé générée par le serveur) |
+| SEC-12 | Les ports de tous les services sont publiés sur la machine hôte : la gateway peut être contournée. | Moyenne | Étape 8 — durcissement |
+| SEC-13 | Secrets de développement par défaut : `admin/admin` (Keycloak), `replace-with-rabbitmq-password`, `dev-only-user-service-secret`, mots de passe de test égaux à l'identifiant. | Élevée (en production) | Étape 8 — secrets |
+| SEC-14 | `ddl-auto: update` : le schéma de base évolue automatiquement, sans migration versionnée. | Moyenne | Migration Flyway |
+| SEC-15 | Rendez-vous : le `lawyerId` n'est pas vérifié (`TODO` dans le code). | Moyenne | Brancher l'annuaire du `user-service` dans `appointment-service` |
+| SEC-16 | Le client Keycloak `legalflow-frontend` autorise le grant `password` (utilisé par les scripts de test) : les identifiants transitent par une application. | Moyenne | Étape 8 — désactiver hors développement |
+| SEC-17 | Aucune limitation de débit à la gateway, aucune détection de force brute sur les connexions. | Moyenne | Étape 8 — limitation de débit, `bruteForceProtected` |
+| SEC-18 | Les mots de passe temporaires sont renvoyés **une fois** dans la réponse de l'API : ils ne doivent jamais apparaître dans les journaux, et la connexion doit être chiffrée (HTTPS). | Faible | Étape 8 — HTTPS, journaux |
+| SEC-19 | `emailVerified` est forcé à `true` à la création d'un compte (aucun email de vérification). | Faible | Avec l'envoi d'emails (étape 4) |
+
+| SEC-21 | File d'attente des consultations : tous les avocats du cabinet voient les demandes `PENDING` (non assignées) pour pouvoir les prendre en charge ; le nom du client reste masqué tant qu'il ne leur est pas confié. | Faible | Risque accepté (conception de la file d'accueil) |
+| SEC-22 | Les `lawyerIds` d'un client ne sont pas validés contre l'annuaire des avocats (l'administrateur peut saisir un UUID quelconque). | Faible | Valider via le `user-service` |
+| SEC-23 | Données existantes : après la migration, les anciens clients n'ont aucun avocat en charge et ne sont visibles que de l'administration et du secrétariat. | Info | Les confier depuis la page Clients (administrateur ou secrétaire) |
+| SEC-26 | Spring Boot 3.5 et Spring Framework 6.2 sont en fin de vie depuis le 30 juin 2026 (3.5.16 est la dernière version open source). Trois failles (`CVE-2026-47884`, `CVE-2026-47890`, `CVE-2026-47892`) sont signalées `CRITICAL` par Trivy mais non exploitables dans ce projet (pas de `XsltView`, pas de SSE avec fragments, gateway sur Netty). | Moyenne | Risque accepté jusqu'au 2027-03-01 ; migrer les services vers Spring Boot 4.1 |
+| SEC-27 | L'image Keycloak 26.8.2 conserve deux failles HIGH signalées par Trivy (`glibc` `CVE-2026-136270` et Guava `CVE-2026-102554`), non corrigeables sans nouvelle version de Keycloak. | Moyenne | Risque accepté jusqu'au 2027-01-31 ; mettre à jour Keycloak à la prochaine version corrective, puis retirer les deux exceptions de `.trivyignore.yaml` |
+
 
 ## 3. Constats fonctionnels (sans risque de sécurité)
 
