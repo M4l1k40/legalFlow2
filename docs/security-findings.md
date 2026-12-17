@@ -23,6 +23,7 @@ Registre tenu pendant le développement : chaque point est décrit, classé, pui
 
 | ID | Faille | Gravité | Correction |
 |---|---|---|---|
+
 | SEC-09 | Email des clients unique globalement : un cabinet pouvait deviner qu'un email existe chez un autre. | Moyenne | **Corrigé** : unicité `(law_firm_id, email)` (migration `client-service` V2, `existsByLawFirmIdAndEmail`). |
 | SEC-10 | Tribunaux et juges partagés et modifiables entre cabinets. | Élevée | **Corrigé** : colonne `law_firm_id` (V2 `judicial-service`) ; liste/lecture limitées au cabinet + données partagées historiques (NULL) en **lecture seule** ; création et ajout de juges réservés au cabinet propriétaire. |
 | SEC-11 | Documents : `storageKey` fournie par l'appelant. | Moyenne | **Corrigé** : upload réel, clé générée par le serveur et préfixée par le cabinet ; téléchargement refusé pour toute clé hors du préfixe du cabinet. |
@@ -43,6 +44,9 @@ Registre tenu pendant le développement : chaque point est décrit, classé, pui
 | SEC-21 | Les avocats du cabinet voient les consultations `PENDING` non assignées (nom du client masqué). | Faible | Risque accepté (conception). |
 | SEC-23 | Anciens clients sans avocat en charge : visibles de l'administration et du secrétariat seulement. | Info | Les confier depuis la page Clients. |
 | SEC-24 | Tribunaux historiques (`law_firm_id` NULL) partagés entre cabinets, en lecture seule. | Info | Chaque cabinet crée désormais les siens ; supprimer les anciens quand plus utilisés. |
+| SEC-26 | Spring Boot 3.5 et Spring Framework 6.2 sont en fin de vie depuis le 30 juin 2026 (3.5.16 est la dernière version open source). Trois failles (`CVE-2026-47884`, `CVE-2026-47890`, `CVE-2026-47892`) sont signalées `CRITICAL` par Trivy mais non exploitables dans ce projet (pas de `XsltView`, pas de SSE avec fragments, gateway sur Netty). | Moyenne | Risque accepté jusqu'au 2027-03-01 ; migrer les services vers Spring Boot 4.1. |
+| SEC-27 | L'image Keycloak 26.8.2 conserve deux failles HIGH signalées par Trivy (`glibc` `CVE-2026-136270` et Guava `CVE-2026-102554`), non corrigeables sans nouvelle version de Keycloak. | Moyenne | Risque accepté jusqu'au 2027-01-31 ; mettre à jour Keycloak à la prochaine version corrective, puis retirer les deux exceptions de `.trivyignore.yaml`. |
+
 
 ## 3. Constats fonctionnels (sans risque de sécurité)
 
