@@ -45,6 +45,17 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+          readOnlyRootFilesystem: false
+          runAsUser: 70
+          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -317,6 +328,17 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+          readOnlyRootFilesystem: false
+          runAsUser: 100
+          runAsGroup: 101
         readinessProbe:
           exec:
             command:
@@ -326,7 +348,7 @@ spec:
           initialDelaySeconds: 10
           periodSeconds: 10
       securityContext:
-        fsGroup: 999
+        fsGroup: 101
   volumeClaimTemplates:
   - metadata:
       name: data

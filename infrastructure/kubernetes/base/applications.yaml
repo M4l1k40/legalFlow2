@@ -660,8 +660,29 @@ spec:
             configMapKeyRef:
               name: legalflow-config
               key: KEYCLOAK_ISSUER_URI
-        - name: DOCUMENT_STORAGE_DIR
-          value: /data/documents
+        - name: RABBITMQ_HOST
+          value: rabbitmq
+        - name: RABBITMQ_PORT
+          value: '5672'
+        - name: RABBITMQ_DEFAULT_USER
+          valueFrom:
+            configMapKeyRef:
+              name: legalflow-config
+              key: RABBITMQ_DEFAULT_USER
+        - name: RABBITMQ_DEFAULT_PASS
+          valueFrom:
+            configMapKeyRef:
+              name: legalflow-config
+              key: RABBITMQ_DEFAULT_PASS
+        - name: SPRING_RABBITMQ_HOST
+          value: rabbitmq
+        - name: SPRING_RABBITMQ_USERNAME
+          value: legalflow
+        - name: SPRING_RABBITMQ_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: legalflow-secrets
+              key: rabbitmq-password
         securityContext:
           runAsNonRoot: true
           allowPrivilegeEscalation: false
@@ -904,6 +925,20 @@ spec:
             configMapKeyRef:
               name: legalflow-config
               key: KEYCLOAK_ISSUER_URI
+        - name: RABBITMQ_HOST
+          value: rabbitmq
+        - name: RABBITMQ_PORT
+          value: '5672'
+        - name: RABBITMQ_DEFAULT_USER
+          valueFrom:
+            configMapKeyRef:
+              name: legalflow-config
+              key: RABBITMQ_DEFAULT_USER
+        - name: RABBITMQ_DEFAULT_PASS
+          valueFrom:
+            configMapKeyRef:
+              name: legalflow-config
+              key: RABBITMQ_DEFAULT_PASS
         - name: CLIENT_SERVICE_URL
           value: http://client-service:8081
         - name: MAIL_HOST
@@ -961,8 +996,6 @@ spec:
             configMapKeyRef:
               name: legalflow-config
               key: WHATSAPP_PHONE_NUMBER_ID
-        - name: RABBITMQ_HOST
-          value: rabbitmq
         - name: SPRING_RABBITMQ_HOST
           value: rabbitmq
         - name: SPRING_RABBITMQ_USERNAME

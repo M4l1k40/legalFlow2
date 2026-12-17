@@ -23,11 +23,11 @@ PORTS = {
     "judicial-service": 8084, "document-service": 8085, "deadline-service": 8086, "notification-service": 8087,
     "billing-service": 8088, "consultation-service": 8089, "user-service": 8090, "platform-service": 8091,
 }
-EVENT_SERVICES = {"case-service", "consultation-service", "notification-service", "appointment-service", "billing-service", "judicial-service", "deadline-service"}
+EVENT_SERVICES = {"case-service", "consultation-service", "notification-service", "appointment-service", "billing-service", "judicial-service", "deadline-service", "document-service"}
 
 
 def load(name):
-    with open(os.path.join(INFRA, name)) as handle:
+    with open(os.path.join(INFRA, name), encoding="utf-8") as handle:
         return yaml.safe_load(handle)
 
 
@@ -107,12 +107,17 @@ def service(name, port, target=None):
             "spec": {"selector": {"app.kubernetes.io/name": name}, "ports": [{"name": "http", "port": port, "targetPort": target or port}]}}
 
 
-def statefulset(name, image, port, env, mount, size="5Gi", args=None, probe=None, uid=None):
+def statefulset(name, image, port, env, mount, size="5Gi", args=None, probe=None, uid=None, gid=None):
     container = {
         "name": name, "image": image, "ports": [{"containerPort": port}], "env": env,
         "volumeMounts": [{"name": "data", "mountPath": mount}],
         "resources": {"requests": {"cpu": "50m", "memory": "128Mi"}, "limits": {"memory": "512Mi"}},
+        "securityContext": {**SECURITY, "readOnlyRootFilesystem": False},
     }
+    if uid is not None:
+        container["securityContext"]["runAsUser"] = uid
+    if gid is not None:
+        container["securityContext"]["runAsGroup"] = gid
     if args:
         container["args"] = args
     if probe:
@@ -124,13 +129,13 @@ def statefulset(name, image, port, env, mount, size="5Gi", args=None, probe=None
                      "spec": {"containers": [container]}},
         "volumeClaimTemplates": [{"metadata": {"name": "data"}, "spec": {"accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": size}}}}],
     }
-    if uid:
-        spec["template"]["spec"]["securityContext"] = {"fsGroup": uid}
+    if gid is not None:
+        spec["template"]["spec"]["securityContext"] = {"fsGroup": gid}
     return {"apiVersion": "apps/v1", "kind": "StatefulSet", "metadata": meta(name), "spec": spec}
 
 
 def dump(filename, docs):
-    with open(os.path.join(OUT, filename), "w") as handle:
+    with open(os.path.join(OUT, filename), "w", encoding="utf-8") as handle:
         handle.write("# GÉNÉRÉ par infrastructure/kubernetes/generate.py — ne pas modifier à la main.\n")
         yaml.safe_dump_all(docs, handle, sort_keys=False, default_flow_style=False)
 
@@ -167,7 +172,7 @@ def main():
                   {"name": "POSTGRES_PASSWORD", "valueFrom": secret_ref(key)}, {"name": "PGDATA", "value": "/var/lib/postgresql/data/pgdata"}]
         k8s_name = "postgres" if name == "postgres" else name
         db_docs += [statefulset(k8s_name, "postgres:17-alpine", 5432, db_env, "/var/lib/postgresql/data",
-                                probe=["pg_isready", "-U", env["POSTGRES_USER"], "-d", env["POSTGRES_DB"]], uid=70),
+                                probe=["pg_isready", "-U", env["POSTGRES_USER"], "-d", env["POSTGRES_DB"]], uid=70, gid=70),
                     service(k8s_name, 5432)]
     dump("databases.yaml", db_docs)
 
@@ -203,10 +208,10 @@ def main():
                  {"name": "POSTGRES_PASSWORD", "valueFrom": secret_ref("keycloak-db-password")}, {"name": "PGDATA", "value": "/var/lib/postgresql/data/pgdata"}]
     rabbit_env = [{"name": "RABBITMQ_DEFAULT_USER", "value": "legalflow"}, {"name": "RABBITMQ_DEFAULT_PASS", "valueFrom": secret_ref("rabbitmq-password")}]
     infra = [
-        statefulset("keycloak-db", "postgres:17-alpine", 5432, kc_db_env, "/var/lib/postgresql/data", probe=["pg_isready", "-U", "keycloak"], uid=70), service("keycloak-db", 5432),
+        statefulset("keycloak-db", "postgres:17-alpine", 5432, kc_db_env, "/var/lib/postgresql/data", probe=["pg_isready", "-U", "keycloak"], uid=70, gid=70), service("keycloak-db", 5432),
         keycloak, service("keycloak", 8080),
         statefulset("rabbitmq", "rabbitmq:4.1-management-alpine", 5672, rabbit_env, "/var/lib/rabbitmq", size="2Gi",
-                    probe=["rabbitmq-diagnostics", "-q", "ping"], uid=999),
+                    probe=["rabbitmq-diagnostics", "-q", "ping"], uid=100, gid=101),
         {**service("rabbitmq", 5672), "spec": {"selector": {"app.kubernetes.io/name": "rabbitmq"}, "ports": [{"name": "amqp", "port": 5672}]}},
     ]
     dump("infrastructure.yaml", infra)
@@ -218,9 +223,14 @@ def main():
         env = env_dict(svc)
         extra = []
         if name in EVENT_SERVICES:
-            extra += [{"name": "RABBITMQ_HOST", "value": "rabbitmq"}, {"name": "SPRING_RABBITMQ_HOST", "value": "rabbitmq"},
-                      {"name": "SPRING_RABBITMQ_USERNAME", "value": "legalflow"}, {"name": "SPRING_RABBITMQ_PASSWORD", "valueFrom": secret_ref("rabbitmq-password")}]
-        if name == "document-service":
+            rabbit_env = [
+                {"name": "RABBITMQ_HOST", "value": "rabbitmq"},
+                {"name": "SPRING_RABBITMQ_HOST", "value": "rabbitmq"},
+                {"name": "SPRING_RABBITMQ_USERNAME", "value": "legalflow"},
+                {"name": "SPRING_RABBITMQ_PASSWORD", "valueFrom": secret_ref("rabbitmq-password")},
+            ]
+            extra += [item for item in rabbit_env if item["name"] not in env]
+        if name == "document-service" and "DOCUMENT_STORAGE_DIR" not in env:
             extra += [{"name": "DOCUMENT_STORAGE_DIR", "value": "/data/documents"}]
         dep = deployment(name, f"{REGISTRY}/{name}:latest", port, convert_env(name, env), extra, replicas=2 if name == "gateway" else 1)
         if name == "document-service":
@@ -283,15 +293,15 @@ def main():
     dump("networking.yaml", [ingress] + netpol + hpa + pdb)
 
     # ---- Monitoring ----
-    prom_cfg = open(os.path.join(INFRA, "monitoring", "prometheus.yml")).read()
-    graf_ds = open(os.path.join(INFRA, "monitoring/grafana/provisioning/datasources/prometheus.yml")).read().replace("http://prometheus:9090", "http://prometheus:9090")
+    prom_cfg = open(os.path.join(INFRA, "monitoring", "prometheus.yml"), encoding="utf-8").read()
+    graf_ds = open(os.path.join(INFRA, "monitoring/grafana/provisioning/datasources/prometheus.yml"), encoding="utf-8").read().replace("http://prometheus:9090", "http://prometheus:9090")
     mon = [
         {"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta("prometheus-config"),
-         "data": {"prometheus.yml": prom_cfg, "alerts.yml": open(os.path.join(INFRA, "monitoring", "alerts.yml")).read()}},
+         "data": {"prometheus.yml": prom_cfg, "alerts.yml": open(os.path.join(INFRA, "monitoring", "alerts.yml"), encoding="utf-8").read()}},
         {"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta("grafana-provisioning"),
-         "data": {"datasource.yml": graf_ds, "dashboards.yml": open(os.path.join(INFRA, "monitoring/grafana/provisioning/dashboards/legalflow.yml")).read()}},
+         "data": {"datasource.yml": graf_ds, "dashboards.yml": open(os.path.join(INFRA, "monitoring/grafana/provisioning/dashboards/legalflow.yml"), encoding="utf-8").read()}},
         {"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta("grafana-dashboards"),
-         "data": {"legalflow-overview.json": open(os.path.join(INFRA, "monitoring/grafana/dashboards/legalflow-overview.json")).read()}},
+         "data": {"legalflow-overview.json": open(os.path.join(INFRA, "monitoring/grafana/dashboards/legalflow-overview.json"), encoding="utf-8").read()}},
     ]
     prom = deployment("prometheus", "prom/prometheus:v3.3.1", 9090, [], probe_path="/-/ready",
                       resources={"requests": {"cpu": "100m", "memory": "256Mi"}, "limits": {"memory": "1Gi"}})
@@ -360,7 +370,7 @@ def main():
                                         "user-service-client-secret", "platform-service-client-secret", "notification-service-client-secret",
                                         "kc-secret-legalflow-gateway", "mail-username", "mail-password", "whatsapp-access-token",
                                         "grafana-admin-user", "grafana-admin-password"]))
-    with open(os.path.join(HERE, "secrets.example.yaml"), "w") as handle:
+    with open(os.path.join(HERE, "secrets.example.yaml"), "w", encoding="utf-8") as handle:
         handle.write("# MODÈLE — copiez ce fichier en secrets.yaml, remplacez chaque valeur par un secret fort, NE COMMITEZ JAMAIS secrets.yaml.\n"
                      "# Génération : openssl rand -base64 32\n")
         yaml.safe_dump({"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "legalflow-secrets", "namespace": NS}, "type": "Opaque",
@@ -371,7 +381,7 @@ def main():
     sys.path.insert(0, os.path.join(INFRA, "keycloak"))
     import make_prod_realm
     make_prod_realm.write(os.path.join(OUT, "legalflow-realm.json"))
-    with open(os.path.join(OUT, "kustomization.yaml"), "w") as handle:
+    with open(os.path.join(OUT, "kustomization.yaml"), "w", encoding="utf-8") as handle:
         handle.write("""apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: legalflow

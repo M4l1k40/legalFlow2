@@ -1,4 +1,3 @@
-
 name: CI
 
 on:
@@ -218,6 +217,7 @@ jobs:
             appointment-service.contexts.events=./infrastructure/legalflow-events
             billing-service.contexts.events=./infrastructure/legalflow-events
             deadline-service.contexts.events=./infrastructure/legalflow-events
+            document-service.contexts.events=./infrastructure/legalflow-events
             judicial-service.contexts.events=./infrastructure/legalflow-events
 
       - name: Start Docker Compose stack
