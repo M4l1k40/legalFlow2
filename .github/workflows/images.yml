@@ -87,11 +87,10 @@ jobs:
       # The image is scanned before it is published anywhere.
       - name: Scan image
         uses: aquasecurity/trivy-action@v0.36.0
-        env:
-          TRIVY_IGNOREFILE: .trivyignore.yaml
         with:
           scan-type: image
           image-ref: ${{ steps.meta.outputs.image }}:${{ github.sha }}
+          trivyignores: .trivyignore.yaml
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
