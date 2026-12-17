@@ -9,6 +9,7 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 data:
   KEYCLOAK_ISSUER_URI: https://auth.legalflow.example.com/realms/legalflow
+  KEYCLOAK_PUBLIC_URL: https://auth.legalflow.example.com
   LEGALFLOW_FRONTEND_URL: https://app.legalflow.example.com
   LEGALFLOW_API_URL: https://api.legalflow.example.com
   FRONTEND_URL: https://app.legalflow.example.com

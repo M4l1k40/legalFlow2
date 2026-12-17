@@ -1,5 +1,5 @@
-# GÃ‰NÃ‰RÃ‰ par infrastructure/scripts/generate-prod-compose.py â€” ne pas modifier Ã  la main.
-# Production : ports internes non publiÃ©s (SEC-12), secrets obligatoires (SEC-13). Compose >= 2.24.
+# GÉNÉRÉ par infrastructure/scripts/generate-prod-compose.py — ne pas modifier à la main.
+# Production : ports internes non publiés (SEC-12), secrets obligatoires (SEC-13). Compose >= 2.24.
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file ../.env.prod up -d --build
 services:
   rabbitmq:

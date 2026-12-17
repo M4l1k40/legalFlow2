@@ -28,6 +28,8 @@ def build():
                            "auth": "${SMTP_AUTH}", "user": "${SMTP_USER}", "password": "${SMTP_PASSWORD}",
                            "ssl": "${SMTP_SSL}", "starttls": "${SMTP_STARTTLS}"}
     realm["sslRequired"] = "external"
+    # L'adresse publique vient de KC_HOSTNAME ; le frontendUrl de développement (localhost) ne doit pas fuir en production.
+    realm.get("attributes", {}).pop("frontendUrl", None)
     realm["bruteForceProtected"] = True
     realm["failureFactor"] = 5
     realm["permanentLockout"] = False

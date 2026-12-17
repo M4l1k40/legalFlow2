@@ -45,17 +45,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -64,6 +53,8 @@ spec:
             - keycloak
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -102,6 +93,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: keycloak
@@ -112,10 +108,7 @@ spec:
         app.kubernetes.io/part-of: legalflow
       annotations: {}
     spec:
-      securityContext:
-        runAsUser: 10001
-        runAsGroup: 10001
-        fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: keycloak
         image: quay.io/keycloak/keycloak:26.0.7
@@ -123,6 +116,8 @@ spec:
         ports:
         - containerPort: 8080
           name: http
+        - containerPort: 9000
+          name: management
         env:
         - name: KC_DB
           value: postgres
@@ -143,7 +138,7 @@ spec:
           valueFrom:
             configMapKeyRef:
               name: legalflow-config
-              key: KEYCLOAK_ISSUER_URI
+              key: KEYCLOAK_PUBLIC_URL
         - name: KC_HEALTH_ENABLED
           value: 'true'
         - name: LEGALFLOW_FRONTEND_URL
@@ -246,19 +241,26 @@ spec:
           mountPath: /tmp
         - name: realm
           mountPath: /opt/keycloak/data/import
+        startupProbe:
+          httpGet:
+            path: /health/started
+            port: management
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /health/ready
-            port: http
-          initialDelaySeconds: 30
+            port: management
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
-            path: /health/ready
-            port: http
-          initialDelaySeconds: 90
+            path: /health/live
+            port: management
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
         args:
         - start
@@ -328,17 +330,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 100
-          runAsGroup: 101
         readinessProbe:
           exec:
             command:
@@ -347,8 +338,10 @@ spec:
             - ping
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
-        fsGroup: 101
+        fsGroup: 999
   volumeClaimTemplates:
   - metadata:
       name: data

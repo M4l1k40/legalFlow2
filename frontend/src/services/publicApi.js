@@ -1,6 +1,19 @@
 import { ApiError, apiBaseUrl } from './api';
 
 /** Appels sans jeton vers les routes publiques de la plateforme (inscription client / candidature de cabinet). */
+/**
+ * Le navigateur n'a obtenu aucune réponse. On distingue deux cas très différents pour guider la personne :
+ * serveur éteint / injoignable, ou serveur joignable mais requête bloquée par le navigateur (CORS / mauvaise adresse).
+ */
+async function explainNetworkFailure() {
+  try {
+    await fetch(`${apiBaseUrl}/actuator/health`, { mode: 'no-cors' }); // réponse « opaque » = le serveur répond
+    return new ApiError(`Le navigateur a bloqué la requête vers ${apiBaseUrl}. Ouvrez l’application depuis http://localhost:5173 et réessayez.`, 0);
+  } catch {
+    return new ApiError(`Le serveur LegalFlow (${apiBaseUrl}) est injoignable. Vérifiez que la plateforme est démarrée (docker compose ps).`, 0);
+  }
+}
+
 export async function publicRequest(path, { method = 'GET', json, formData } = {}) {
   const options = { method, headers: { Accept: 'application/json' } };
   if (json !== undefined) {
@@ -14,7 +27,7 @@ export async function publicRequest(path, { method = 'GET', json, formData } = {
   try {
     response = await fetch(`${apiBaseUrl}${path}`, options);
   } catch (error) {
-    throw new ApiError('Service momentanément indisponible. Réessayez dans un instant.', 503);
+    throw await explainNetworkFailure();
   }
 
   const text = await response.text();

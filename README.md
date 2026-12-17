@@ -371,3 +371,10 @@ start.sh · start.ps1       démarrage en une commande
 ---
 
 *Documentation détaillée : [`docs/PLATFORM.md`](docs/PLATFORM.md) (parcours et API d’inscription) · [`docs/I18N.md`](docs/I18N.md) · [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · [`docs/security-findings.md`](docs/security-findings.md).*
+
+> **Diagnostic rapide** : `.\scripts\diagnose.ps1` (ou `-Fix`) teste les comptes de service Keycloak, dit exactement pourquoi
+> le jeton est refusé et resynchronise les secrets. Les candidatures de cabinets sont désormais enregistrées même si Keycloak
+> est momentanément injoignable ; elles apparaissent dans **platform-admin → Candidatures** (compte `platform-admin`,
+> et non l’administrateur d’un cabinet).
+
+> **Kubernetes en local (démo)** : `.\scripts\k8s-local.ps1 up` — voir `docs/KUBERNETES-LOCAL.md`.

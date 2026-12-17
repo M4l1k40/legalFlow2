@@ -1,4 +1,3 @@
-
 package com.legalflow.document.controller;
 
 import com.legalflow.document.domain.Document;
@@ -41,7 +40,6 @@ public class DocumentFileController {
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
             "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "txt", "rtf", "csv",
             "jpg", "jpeg", "png", "gif", "webp");
-
     private static final int MAX_FILE_NAME_LENGTH = 255;
     private static final int MAX_DESCRIPTION_LENGTH = 2000;
     private static final String DEFAULT_TYPE = "application/octet-stream";
@@ -56,28 +54,17 @@ public class DocumentFileController {
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','SECRETARY','LAWYER','CLIENT')")
+    @PreAuthorize("hasAnyRole('ADMIN','SECRETARY','LAWYER')")
     public Document upload(@RequestParam("file") MultipartFile file,
                            @RequestParam("caseId") UUID caseId,
                            @RequestParam(value = "description", required = false) String description,
-                           @RequestParam(value = "visibility", required = false) DocumentVisibility visibility) {
-
-        boolean clientUpload = TenantContext.hasRole("CLIENT");
-
-        if (!clientUpload && visibility == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "La visibilité du document est obligatoire.");
-        }
-
+                           @RequestParam("visibility") DocumentVisibility visibility) {
         String fileName = cleanFileName(file.getOriginalFilename());
         requireAllowedExtension(fileName);
-
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fichier est vide.");
         }
-
         String cleanDescription = description == null || description.isBlank() ? null : description.trim();
-
         if (cleanDescription != null && cleanDescription.length() > MAX_DESCRIPTION_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "La description est trop longue (" + MAX_DESCRIPTION_LENGTH + " caractères maximum).");
@@ -85,9 +72,7 @@ public class DocumentFileController {
 
         UUID lawFirmId = TenantContext.requireLawFirmId();
         String storageKey = fileStorageService.newKey(lawFirmId, caseId);
-
         long storedSize;
-
         try (InputStream content = file.getInputStream()) {
             storedSize = fileStorageService.store(storageKey, content);
         } catch (IOException exception) {
@@ -103,13 +88,9 @@ public class DocumentFileController {
             request.setFileSize(storedSize);
             request.setStorageKey(storageKey);
             request.setDescription(cleanDescription);
-
-            // Le client ne choisit jamais la visibilité : le service impose CASE_MEMBERS.
-            request.setVisibility(clientUpload ? DocumentVisibility.CASE_MEMBERS : visibility);
-
+            request.setVisibility(visibility);
             // Vérifie aussi que le dossier appartient bien au cabinet de l'appelant.
             return documentService.createDocument(request);
-
         } catch (RuntimeException exception) {
             fileStorageService.deleteQuietly(storageKey);
             throw exception;
@@ -119,25 +100,19 @@ public class DocumentFileController {
     @GetMapping("/{id}/download")
     @PreAuthorize("hasAnyRole('ADMIN','SECRETARY','LAWYER','CLIENT')")
     public ResponseEntity<Resource> download(@PathVariable UUID id) {
-        // getDocument applique le cabinet, le dossier et la visibilité.
+        // getDocument applique le cabinet, le dossier et la visibilité : un client ne reçoit que CASE_MEMBERS.
         Document document = documentService.getDocument(id);
-
         String storageKey = document.getStorageKey();
-
         boolean ownKey = storageKey != null
                 && storageKey.startsWith(FileStorageService.keyPrefix(document.getLawFirmId(), document.getCaseId()));
-
         if (!ownKey || !fileStorageService.exists(storageKey)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    "Fichier non disponible pour ce document.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Fichier non disponible pour ce document.");
         }
 
         Resource resource = new FileSystemResource(fileStorageService.resolve(storageKey));
-
         ContentDisposition disposition = ContentDisposition.attachment()
                 .filename(document.getFileName(), StandardCharsets.UTF_8)
                 .build();
-
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
@@ -148,32 +123,23 @@ public class DocumentFileController {
 
     private static String cleanFileName(String originalName) {
         if (originalName == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Le nom du fichier est obligatoire.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le nom du fichier est obligatoire.");
         }
-
-        String name = originalName.substring(
-                Math.max(originalName.lastIndexOf('/'), originalName.lastIndexOf('\\')) + 1);
-
+        String name = originalName.substring(Math.max(originalName.lastIndexOf('/'), originalName.lastIndexOf('\\')) + 1);
         name = name.replaceAll("\\p{Cntrl}", "").trim();
-
         if (name.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Le nom du fichier est obligatoire.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le nom du fichier est obligatoire.");
         }
-
         if (name.length() > MAX_FILE_NAME_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Le nom du fichier est trop long (" + MAX_FILE_NAME_LENGTH + " caractères maximum).");
         }
-
         return name;
     }
 
     private static void requireAllowedExtension(String fileName) {
         int dot = fileName.lastIndexOf('.');
         String extension = dot < 0 ? "" : fileName.substring(dot + 1).toLowerCase(Locale.ROOT);
-
         if (!ALLOWED_EXTENSIONS.contains(extension)) {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                     "Type de fichier non accepté (PDF, Word, Excel, PowerPoint, texte ou image).");
@@ -184,7 +150,6 @@ public class DocumentFileController {
         if (contentType == null || contentType.isBlank()) {
             return DEFAULT_TYPE;
         }
-
         return contentType.length() > 255 ? DEFAULT_TYPE : contentType;
     }
 }

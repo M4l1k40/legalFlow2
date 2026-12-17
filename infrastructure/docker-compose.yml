@@ -228,13 +228,10 @@ services:
       timeout: 5s
       retries: 5
 
-
   document-service:
     build:
       context: ../backend/services/document-service
       dockerfile: Dockerfile
-      additional_contexts:
-        events: ./legalflow-events
     container_name: legalflow-document-service
     depends_on:
       document-db:
@@ -242,8 +239,6 @@ services:
       case-service:
         condition: service_started
       keycloak:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://document-db:5432/document_db
@@ -254,10 +249,6 @@ services:
       DOCUMENT_STORAGE_DIR: /data/documents
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/legalflow/protocol/openid-connect/certs
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/legalflow
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-legalflow}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-replace-with-rabbitmq-password}
     ports:
       - "8085:8085"
     volumes:
@@ -480,8 +471,6 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
-      rabbitmq:
-        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://notification-db:5432/notification_db
       SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
@@ -489,10 +478,6 @@ services:
       SPRING_DATASOURCE_PASSWORD: notification_password
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/legalflow/protocol/openid-connect/certs
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/legalflow
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-legalflow}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-replace-with-rabbitmq-password}
       CLIENT_SERVICE_URL: http://client-service:8081
       MAIL_HOST: ${MAIL_HOST:-mailpit}
       MAIL_PORT: ${MAIL_PORT:-1025}

@@ -9,6 +9,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: gateway
@@ -26,6 +31,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: gateway
         image: ghcr.io/m4l1k40/lg2/gateway:latest
@@ -87,19 +93,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -131,6 +146,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: client-service
@@ -148,6 +168,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: client-service
         image: ghcr.io/m4l1k40/lg2/client-service:latest
@@ -195,19 +216,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -239,6 +269,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: case-service
@@ -256,6 +291,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: case-service
         image: ghcr.io/m4l1k40/lg2/case-service:latest
@@ -314,19 +350,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -358,6 +403,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: appointment-service
@@ -375,6 +425,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: appointment-service
         image: ghcr.io/m4l1k40/lg2/appointment-service:latest
@@ -435,19 +486,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -479,6 +539,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: judicial-service
@@ -496,6 +561,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: judicial-service
         image: ghcr.io/m4l1k40/lg2/judicial-service:latest
@@ -554,19 +620,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -613,6 +688,8 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: document-service
@@ -630,6 +707,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: document-service
         image: ghcr.io/m4l1k40/lg2/document-service:latest
@@ -660,29 +738,6 @@ spec:
             configMapKeyRef:
               name: legalflow-config
               key: KEYCLOAK_ISSUER_URI
-        - name: RABBITMQ_HOST
-          value: rabbitmq
-        - name: RABBITMQ_PORT
-          value: '5672'
-        - name: RABBITMQ_DEFAULT_USER
-          valueFrom:
-            configMapKeyRef:
-              name: legalflow-config
-              key: RABBITMQ_DEFAULT_USER
-        - name: RABBITMQ_DEFAULT_PASS
-          valueFrom:
-            configMapKeyRef:
-              name: legalflow-config
-              key: RABBITMQ_DEFAULT_PASS
-        - name: SPRING_RABBITMQ_HOST
-          value: rabbitmq
-        - name: SPRING_RABBITMQ_USERNAME
-          value: legalflow
-        - name: SPRING_RABBITMQ_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: legalflow-secrets
-              key: rabbitmq-password
         securityContext:
           runAsNonRoot: true
           allowPrivilegeEscalation: false
@@ -704,19 +759,28 @@ spec:
           mountPath: /tmp
         - name: documents
           mountPath: /data/documents
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -724,8 +788,6 @@ spec:
       - name: documents
         persistentVolumeClaim:
           claimName: legalflow-documents
-  strategy:
-    type: Recreate
 ---
 apiVersion: v1
 kind: Service
@@ -753,6 +815,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: deadline-service
@@ -770,6 +837,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: deadline-service
         image: ghcr.io/m4l1k40/lg2/deadline-service:latest
@@ -838,19 +906,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -882,6 +959,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: notification-service
@@ -899,6 +981,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: notification-service
         image: ghcr.io/m4l1k40/lg2/notification-service:latest
@@ -925,20 +1008,6 @@ spec:
             configMapKeyRef:
               name: legalflow-config
               key: KEYCLOAK_ISSUER_URI
-        - name: RABBITMQ_HOST
-          value: rabbitmq
-        - name: RABBITMQ_PORT
-          value: '5672'
-        - name: RABBITMQ_DEFAULT_USER
-          valueFrom:
-            configMapKeyRef:
-              name: legalflow-config
-              key: RABBITMQ_DEFAULT_USER
-        - name: RABBITMQ_DEFAULT_PASS
-          valueFrom:
-            configMapKeyRef:
-              name: legalflow-config
-              key: RABBITMQ_DEFAULT_PASS
         - name: CLIENT_SERVICE_URL
           value: http://client-service:8081
         - name: MAIL_HOST
@@ -996,6 +1065,8 @@ spec:
             configMapKeyRef:
               name: legalflow-config
               key: WHATSAPP_PHONE_NUMBER_ID
+        - name: RABBITMQ_HOST
+          value: rabbitmq
         - name: SPRING_RABBITMQ_HOST
           value: rabbitmq
         - name: SPRING_RABBITMQ_USERNAME
@@ -1024,19 +1095,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -1068,6 +1148,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: billing-service
@@ -1085,6 +1170,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: billing-service
         image: ghcr.io/m4l1k40/lg2/billing-service:latest
@@ -1148,19 +1234,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -1192,6 +1287,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: consultation-service
@@ -1209,6 +1309,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: consultation-service
         image: ghcr.io/m4l1k40/lg2/consultation-service:latest
@@ -1267,19 +1368,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -1311,6 +1421,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: user-service
@@ -1328,6 +1443,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: user-service
         image: ghcr.io/m4l1k40/lg2/user-service:latest
@@ -1375,19 +1491,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -1419,6 +1544,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: platform-service
@@ -1436,6 +1566,7 @@ spec:
         runAsUser: 10001
         runAsGroup: 10001
         fsGroup: 10001
+      enableServiceLinks: false
       containers:
       - name: platform-service
         image: ghcr.io/m4l1k40/lg2/platform-service:latest
@@ -1514,19 +1645,28 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /actuator/health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 30
+          initialDelaySeconds: 0
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
             path: /actuator/health
             port: http
-          initialDelaySeconds: 90
+          initialDelaySeconds: 0
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp
@@ -1558,6 +1698,11 @@ metadata:
     app.kubernetes.io/part-of: legalflow
 spec:
   replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: frontend
@@ -1571,6 +1716,7 @@ spec:
       securityContext:
         runAsUser: 101
         runAsGroup: 101
+      enableServiceLinks: false
       containers:
       - name: frontend
         image: ghcr.io/m4l1k40/lg2/frontend:latest
@@ -1597,12 +1743,20 @@ spec:
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
         readinessProbe:
           httpGet:
             path: /healthz
             port: http
           initialDelaySeconds: 3
           periodSeconds: 10
+          timeoutSeconds: 5
           failureThreshold: 6
         livenessProbe:
           httpGet:
@@ -1610,6 +1764,7 @@ spec:
             port: http
           initialDelaySeconds: 10
           periodSeconds: 20
+          timeoutSeconds: 5
           failureThreshold: 5
       volumes:
       - name: tmp

@@ -23,7 +23,7 @@ PORTS = {
     "judicial-service": 8084, "document-service": 8085, "deadline-service": 8086, "notification-service": 8087,
     "billing-service": 8088, "consultation-service": 8089, "user-service": 8090, "platform-service": 8091,
 }
-EVENT_SERVICES = {"case-service", "consultation-service", "notification-service", "appointment-service", "billing-service", "judicial-service", "deadline-service", "document-service"}
+EVENT_SERVICES = {"case-service", "consultation-service", "notification-service", "appointment-service", "billing-service", "judicial-service", "deadline-service"}
 
 
 def load(name):
@@ -84,19 +84,32 @@ def deployment(name, image, port, env, extra_env=None, probe_path="/actuator/hea
         "securityContext": {**SECURITY, "readOnlyRootFilesystem": True},
         "resources": resources or {"requests": {"cpu": "100m", "memory": "384Mi"}, "limits": {"cpu": "1", "memory": "768Mi"}},
         "volumeMounts": [{"name": "tmp", "mountPath": "/tmp"}],
-        "readinessProbe": {"httpGet": {"path": probe_path, "port": "http"}, "initialDelaySeconds": 30, "periodSeconds": 10, "failureThreshold": 6},
-        "livenessProbe": {"httpGet": {"path": probe_path, "port": "http"}, "initialDelaySeconds": 90, "periodSeconds": 20, "failureThreshold": 5},
+        # startupProbe : laisse jusqu'à 10 minutes au démarrage (JVM sur un poste chargé) avant que liveness ne s'applique.
+        "startupProbe": {"httpGet": {"path": probe_path, "port": "http"}, "periodSeconds": 10, "timeoutSeconds": 5, "failureThreshold": 60},
+        "readinessProbe": {"httpGet": {"path": probe_path, "port": "http"}, "initialDelaySeconds": 0, "periodSeconds": 10, "timeoutSeconds": 5, "failureThreshold": 6},
+        "livenessProbe": {"httpGet": {"path": probe_path, "port": "http"}, "initialDelaySeconds": 0, "periodSeconds": 20, "timeoutSeconds": 5, "failureThreshold": 5},
     }
     return {
         "apiVersion": "apps/v1", "kind": "Deployment", "metadata": meta(name),
         "spec": {
             "replicas": replicas,
+            "strategy": {
+                "type": "RollingUpdate",
+                "rollingUpdate": {
+                    "maxSurge": 0,
+                    "maxUnavailable": 1,
+                },
+            },
             "selector": {"matchLabels": {"app.kubernetes.io/name": name}},
             "template": {
                 "metadata": {"labels": {"app.kubernetes.io/name": name, "app.kubernetes.io/part-of": "legalflow"},
                              "annotations": {"prometheus.io/scrape": "true", "prometheus.io/path": "/actuator/prometheus", "prometheus.io/port": str(port)}},
-                "spec": {"securityContext": {"runAsUser": 10001, "runAsGroup": 10001, "fsGroup": 10001},
-                         "containers": [container], "volumes": [{"name": "tmp", "emptyDir": {}}]},
+                "spec": {
+                    "securityContext": {"runAsUser": 10001, "runAsGroup": 10001, "fsGroup": 10001},
+                    "enableServiceLinks": False,
+                    "containers": [container],
+                    "volumes": [{"name": "tmp", "emptyDir": {}}],
+                },
             },
         },
     }
@@ -107,21 +120,16 @@ def service(name, port, target=None):
             "spec": {"selector": {"app.kubernetes.io/name": name}, "ports": [{"name": "http", "port": port, "targetPort": target or port}]}}
 
 
-def statefulset(name, image, port, env, mount, size="5Gi", args=None, probe=None, uid=None, gid=None):
+def statefulset(name, image, port, env, mount, size="5Gi", args=None, probe=None, uid=None):
     container = {
         "name": name, "image": image, "ports": [{"containerPort": port}], "env": env,
         "volumeMounts": [{"name": "data", "mountPath": mount}],
         "resources": {"requests": {"cpu": "50m", "memory": "128Mi"}, "limits": {"memory": "512Mi"}},
-        "securityContext": {**SECURITY, "readOnlyRootFilesystem": False},
     }
-    if uid is not None:
-        container["securityContext"]["runAsUser"] = uid
-    if gid is not None:
-        container["securityContext"]["runAsGroup"] = gid
     if args:
         container["args"] = args
     if probe:
-        container["readinessProbe"] = {"exec": {"command": probe}, "initialDelaySeconds": 10, "periodSeconds": 10}
+        container["readinessProbe"] = {"exec": {"command": probe}, "initialDelaySeconds": 10, "periodSeconds": 10, "timeoutSeconds": 10, "failureThreshold": 6}
     spec = {
         "serviceName": name, "replicas": 1,
         "selector": {"matchLabels": {"app.kubernetes.io/name": name}},
@@ -129,8 +137,8 @@ def statefulset(name, image, port, env, mount, size="5Gi", args=None, probe=None
                      "spec": {"containers": [container]}},
         "volumeClaimTemplates": [{"metadata": {"name": "data"}, "spec": {"accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": size}}}}],
     }
-    if gid is not None:
-        spec["template"]["spec"]["securityContext"] = {"fsGroup": gid}
+    if uid:
+        spec["template"]["spec"]["securityContext"] = {"fsGroup": uid}
     return {"apiVersion": "apps/v1", "kind": "StatefulSet", "metadata": meta(name), "spec": spec}
 
 
@@ -148,6 +156,7 @@ def main():
     dump("namespace.yaml", [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": NS, "labels": {"pod-security.kubernetes.io/enforce": "baseline"}}}])
     config = {
         "KEYCLOAK_ISSUER_URI": "https://auth.legalflow.example.com/realms/legalflow",
+        "KEYCLOAK_PUBLIC_URL": "https://auth.legalflow.example.com",
         "LEGALFLOW_FRONTEND_URL": "https://app.legalflow.example.com", "LEGALFLOW_API_URL": "https://api.legalflow.example.com",
         "FRONTEND_URL": "https://app.legalflow.example.com", "CORS_ALLOWED_ORIGINS": "https://app.legalflow.example.com",
         "SMTP_AUTH": "true", "SMTP_SSL": "false", "SMTP_STARTTLS": "true",
@@ -172,7 +181,7 @@ def main():
                   {"name": "POSTGRES_PASSWORD", "valueFrom": secret_ref(key)}, {"name": "PGDATA", "value": "/var/lib/postgresql/data/pgdata"}]
         k8s_name = "postgres" if name == "postgres" else name
         db_docs += [statefulset(k8s_name, "postgres:17-alpine", 5432, db_env, "/var/lib/postgresql/data",
-                                probe=["pg_isready", "-U", env["POSTGRES_USER"], "-d", env["POSTGRES_DB"]], uid=70, gid=70),
+                                probe=["pg_isready", "-U", env["POSTGRES_USER"], "-d", env["POSTGRES_DB"]], uid=70),
                     service(k8s_name, 5432)]
     dump("databases.yaml", db_docs)
 
@@ -181,7 +190,7 @@ def main():
         {"name": "KC_DB", "value": "postgres"}, {"name": "KC_DB_URL", "value": "jdbc:postgresql://keycloak-db:5432/keycloak"},
         {"name": "KC_DB_USERNAME", "value": "keycloak"}, {"name": "KC_DB_PASSWORD", "valueFrom": secret_ref("keycloak-db-password")},
         {"name": "KC_HTTP_ENABLED", "value": "true"}, {"name": "KC_PROXY_HEADERS", "value": "xforwarded"},
-        {"name": "KC_HOSTNAME", "valueFrom": config_ref("KEYCLOAK_ISSUER_URI")}, {"name": "KC_HEALTH_ENABLED", "value": "true"},
+        {"name": "KC_HOSTNAME", "valueFrom": config_ref("KEYCLOAK_PUBLIC_URL")}, {"name": "KC_HEALTH_ENABLED", "value": "true"},
         {"name": "LEGALFLOW_FRONTEND_URL", "valueFrom": config_ref("LEGALFLOW_FRONTEND_URL")},
         {"name": "LEGALFLOW_API_URL", "valueFrom": config_ref("LEGALFLOW_API_URL")},
         {"name": "KC_SECRET_LEGALFLOW_GATEWAY", "valueFrom": secret_ref("kc-secret-legalflow-gateway")},
@@ -197,21 +206,46 @@ def main():
     ]
     keycloak = deployment("keycloak", "quay.io/keycloak/keycloak:26.0.7", 8080, kc_env, probe_path="/health/ready",
                           resources={"requests": {"cpu": "250m", "memory": "768Mi"}, "limits": {"memory": "1536Mi"}})
+    keycloak["spec"]["template"]["spec"].pop("securityContext", None)
     kc_container = keycloak["spec"]["template"]["spec"]["containers"][0]
     kc_container["args"] = ["start", "--import-realm"]
     kc_container["securityContext"]["readOnlyRootFilesystem"] = False
     kc_container["volumeMounts"].append({"name": "realm", "mountPath": "/opt/keycloak/data/import"})
-    kc_container["readinessProbe"]["httpGet"]["port"] = 9000 if False else "http"
+
+    # Keycloak management interface: health endpoints on port 9000
+    kc_container["ports"].append({"containerPort": 9000, "name": "management"})
+
+    # Allow enough time for Quarkus augmentation and Keycloak startup
+    kc_container["startupProbe"] = {
+        "httpGet": {"path": "/health/started", "port": "management"},
+        "periodSeconds": 10,
+        "timeoutSeconds": 5,
+        "failureThreshold": 60,
+    }
+
+    kc_container["readinessProbe"] = {
+        "httpGet": {"path": "/health/ready", "port": "management"},
+        "periodSeconds": 10,
+        "timeoutSeconds": 5,
+        "failureThreshold": 6,
+    }
+
+    kc_container["livenessProbe"] = {
+        "httpGet": {"path": "/health/live", "port": "management"},
+        "periodSeconds": 20,
+        "timeoutSeconds": 5,
+        "failureThreshold": 5,
+    }
     keycloak["spec"]["template"]["spec"]["volumes"].append({"name": "realm", "configMap": {"name": "legalflow-realm"}})
     keycloak["spec"]["template"]["metadata"]["annotations"] = {}
     kc_db_env = [{"name": "POSTGRES_DB", "value": "keycloak"}, {"name": "POSTGRES_USER", "value": "keycloak"},
                  {"name": "POSTGRES_PASSWORD", "valueFrom": secret_ref("keycloak-db-password")}, {"name": "PGDATA", "value": "/var/lib/postgresql/data/pgdata"}]
     rabbit_env = [{"name": "RABBITMQ_DEFAULT_USER", "value": "legalflow"}, {"name": "RABBITMQ_DEFAULT_PASS", "valueFrom": secret_ref("rabbitmq-password")}]
     infra = [
-        statefulset("keycloak-db", "postgres:17-alpine", 5432, kc_db_env, "/var/lib/postgresql/data", probe=["pg_isready", "-U", "keycloak"], uid=70, gid=70), service("keycloak-db", 5432),
+        statefulset("keycloak-db", "postgres:17-alpine", 5432, kc_db_env, "/var/lib/postgresql/data", probe=["pg_isready", "-U", "keycloak"], uid=70), service("keycloak-db", 5432),
         keycloak, service("keycloak", 8080),
         statefulset("rabbitmq", "rabbitmq:4.1-management-alpine", 5672, rabbit_env, "/var/lib/rabbitmq", size="2Gi",
-                    probe=["rabbitmq-diagnostics", "-q", "ping"], uid=100, gid=101),
+                    probe=["rabbitmq-diagnostics", "-q", "ping"], uid=999),
         {**service("rabbitmq", 5672), "spec": {"selector": {"app.kubernetes.io/name": "rabbitmq"}, "ports": [{"name": "amqp", "port": 5672}]}},
     ]
     dump("infrastructure.yaml", infra)
@@ -223,15 +257,8 @@ def main():
         env = env_dict(svc)
         extra = []
         if name in EVENT_SERVICES:
-            rabbit_env = [
-                {"name": "RABBITMQ_HOST", "value": "rabbitmq"},
-                {"name": "SPRING_RABBITMQ_HOST", "value": "rabbitmq"},
-                {"name": "SPRING_RABBITMQ_USERNAME", "value": "legalflow"},
-                {"name": "SPRING_RABBITMQ_PASSWORD", "valueFrom": secret_ref("rabbitmq-password")},
-            ]
-            extra += [item for item in rabbit_env if item["name"] not in env]
-        if name == "document-service" and "DOCUMENT_STORAGE_DIR" not in env:
-            extra += [{"name": "DOCUMENT_STORAGE_DIR", "value": "/data/documents"}]
+            extra += [{"name": "RABBITMQ_HOST", "value": "rabbitmq"}, {"name": "SPRING_RABBITMQ_HOST", "value": "rabbitmq"},
+                      {"name": "SPRING_RABBITMQ_USERNAME", "value": "legalflow"}, {"name": "SPRING_RABBITMQ_PASSWORD", "valueFrom": secret_ref("rabbitmq-password")}]
         dep = deployment(name, f"{REGISTRY}/{name}:latest", port, convert_env(name, env), extra, replicas=2 if name == "gateway" else 1)
         if name == "document-service":
             # Fichiers des documents sur un volume persistant (un seul exemplaire : volume en lecture-écriture unique).

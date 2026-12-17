@@ -7,10 +7,8 @@ RUN mvn -q -DskipTests dependency:go-offline
 COPY src ./src
 RUN mvn -q -DskipTests package
 
-FROM eclipse-temurin:21-jre-noble
+FROM eclipse-temurin:21-jre
 WORKDIR /app
-# Apply pending OS security updates on top of the base image.
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 COPY --from=build /workspace/target/case-service-0.0.1-SNAPSHOT.jar /app/app.jar
 USER app

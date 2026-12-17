@@ -298,9 +298,7 @@
       "config": {}
     }
   ],
-  "attributes": {
-    "frontendUrl": "http://localhost:8080"
-  },
+  "attributes": {},
   "internationalizationEnabled": true,
   "supportedLocales": [
     "fr",
