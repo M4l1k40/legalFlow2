@@ -69,7 +69,7 @@ public class FirmApplicationService {
             throw new ApiException(HttpStatus.CONFLICT, "An application with this license number already exists.");
         }
         if (applications.existsByAdminEmailIgnoreCaseAndStatusIn(adminEmail, OPEN_STATUSES)
-                || keycloak.findUserIdByEmail(adminEmail).isPresent()) {
+                || emailKnownToIdentityProvider(adminEmail)) {
             throw new ApiException(HttpStatus.CONFLICT, "This email address is already registered.");
         }
         FirmApplication application = new FirmApplication(request.firmName().trim(), request.barAssociation().trim(),
@@ -85,6 +85,24 @@ public class FirmApplicationService {
         boolean sent = mailService.send(adminEmail, MailTemplates.applicationReceived(application.getLocale(),
                 application.getAdminFirstName() + " " + application.getAdminLastName(), application.getFirmName()));
         return new RegistrationResult("APPLICATION_RECEIVED", sent);
+    }
+
+    /**
+     * Contrôle de confort au dépôt. La candidature doit pouvoir être enregistrée (et donc apparaître chez
+     * l'administrateur de la plateforme) même si Keycloak est momentanément injoignable : l'unicité de l'adresse est
+     * de toute façon revérifiée à la validation, avant toute création de compte.
+     */
+    private boolean emailKnownToIdentityProvider(String email) {
+        try {
+            return keycloak.findUserIdByEmail(email).isPresent();
+        } catch (ApiException exception) {
+            if (exception.getStatus() == HttpStatus.CONFLICT) {
+                throw exception;
+            }
+            org.slf4j.LoggerFactory.getLogger(FirmApplicationService.class)
+                    .warn("Keycloak indisponible au dépôt de la candidature : doublon d'e-mail revérifié à la validation.");
+            return false;
+        }
     }
 
     private byte[] readLicense(MultipartFile license) {

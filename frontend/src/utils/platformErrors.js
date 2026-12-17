@@ -16,7 +16,10 @@ export function describePlatformError(error) {
   if (status === 413) return 'Fichier trop volumineux (5 Mo maximum).';
   if (status === 415) return 'Format de fichier non accepté (PDF, PNG ou JPEG).';
   if (status === 429) return 'Trop de tentatives. Réessayez dans quelques minutes.';
-  if (status === 502 || status === 503) return 'Service momentanément indisponible. Réessayez dans un instant.';
+  if (status === 502 || status === 503) {
+    if (message.includes('keycloak') || message.includes('identity')) return 'Le service d’identité (Keycloak) ne répond pas correctement. Lancez .\\scripts\\diagnose.ps1 -Fix puis réessayez.';
+    return 'Un service interne est momentanément indisponible. Réessayez dans un instant.';
+  }
   return error?.message || 'Une erreur est survenue. Réessayez.';
 }
 

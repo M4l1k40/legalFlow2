@@ -32,7 +32,7 @@ The server always derives the channel; the request cannot select one. The `CLIEN
 
 Every new notification is first persisted as `PENDING`, then routed. Success updates it to `SENT` and sets `sentAt`; delivery or contact-resolution failure updates it to `FAILED` and stores a safe `errorMessage`. Existing inbox fields and read/delete operations remain available. Historical rows created before delivery metadata existed can have null delivery fields.
 
-At startup, `schema.sql` updates the existing notification type check constraint after Hibernate creates/updates the table. The script preserves existing rows and admits the event names reserved for future consumers.
+At startup, `db/migration/V2__notification_type_check.sql` updates the existing notification type check constraint after Hibernate creates/updates the table. The script preserves existing rows and admits the event names reserved for future consumers.
 
 ## REST API
 

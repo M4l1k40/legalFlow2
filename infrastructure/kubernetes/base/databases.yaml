@@ -45,17 +45,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -66,6 +55,8 @@ spec:
             - legalflow
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -140,17 +131,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -161,6 +141,8 @@ spec:
             - case_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -235,17 +217,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -256,6 +227,8 @@ spec:
             - judicial_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -330,17 +303,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -351,6 +313,8 @@ spec:
             - document_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -425,17 +389,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -446,6 +399,8 @@ spec:
             - deadline_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -520,17 +475,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -541,6 +485,8 @@ spec:
             - billing_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -615,17 +561,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -636,6 +571,8 @@ spec:
             - consultation_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -710,17 +647,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -731,6 +657,8 @@ spec:
             - appointment_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -805,17 +733,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -826,6 +743,8 @@ spec:
             - notification_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:
@@ -900,17 +819,6 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
-        securityContext:
-          runAsNonRoot: true
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          seccompProfile:
-            type: RuntimeDefault
-          readOnlyRootFilesystem: false
-          runAsUser: 70
-          runAsGroup: 70
         readinessProbe:
           exec:
             command:
@@ -921,6 +829,8 @@ spec:
             - platform_db
           initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 6
       securityContext:
         fsGroup: 70
   volumeClaimTemplates:

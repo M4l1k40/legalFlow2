@@ -28,12 +28,12 @@ services:
   user-service:
     depends_on:
       keycloak-sync:
-        condition: service_completed_successfully
+        condition: service_started
   platform-service:
     depends_on:
       keycloak-sync:
-        condition: service_completed_successfully
+        condition: service_started
   notification-service:
     depends_on:
       keycloak-sync:
-        condition: service_completed_successfully
+        condition: service_started

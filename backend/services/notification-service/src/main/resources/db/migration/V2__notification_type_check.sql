@@ -1,3 +1,5 @@
+-- Contrainte sur les types de notification (auparavant schema.sql, incompatible avec Flyway :
+-- « Circular depends-on relationship between 'flyway' and 'entityManagerFactory' »).
 ALTER TABLE notifications DROP CONSTRAINT IF EXISTS notifications_type_check;
 
 ALTER TABLE notifications
@@ -29,3 +31,4 @@ ALTER TABLE notifications
         'JUDICIAL_CASE_REGISTERED',
         'JUDICIAL_STATUS_CHANGED'
     ));
+;

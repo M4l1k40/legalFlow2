@@ -4,11 +4,6 @@ server:
 spring:
   application:
     name: legalflow-document-service
-  rabbitmq:
-    host: ${RABBITMQ_HOST:rabbitmq}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_DEFAULT_USER:legalflow}
-    password: ${RABBITMQ_DEFAULT_PASS:replace-with-rabbitmq-password}
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/document_db}
     driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:org.postgresql.Driver}

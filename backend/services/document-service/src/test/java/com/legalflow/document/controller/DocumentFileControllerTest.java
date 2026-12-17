@@ -1,4 +1,3 @@
-
 package com.legalflow.document.controller;
 
 import com.legalflow.document.config.DocumentSecurityConfig;
@@ -45,11 +44,9 @@ class DocumentFileControllerTest {
 
     private static final UUID FIRM_A = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID USER_ID = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-    private static final UUID CLIENT_ID = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
     private static final UUID CASE_ID = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static final UUID DOCUMENT_ID = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
-    private static final String KEY = FileStorageService.keyPrefix(FIRM_A, CASE_ID)
-            + "dddddddd-dddd-dddd-dddd-dddddddddddd";
+    private static final String KEY = FileStorageService.keyPrefix(FIRM_A, CASE_ID) + "dddddddd-dddd-dddd-dddd-dddddddddddd";
 
     @TempDir
     Path tempDir;
@@ -65,9 +62,7 @@ class DocumentFileControllerTest {
 
     private static JwtRequestPostProcessor as(String role) {
         return jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role))
-                .jwt(token -> token.subject(USER_ID.toString())
-                        .claim("lawFirmId", FIRM_A.toString())
-                        .claim("clientId", CLIENT_ID.toString()));
+                .jwt(token -> token.subject(USER_ID.toString()).claim("lawFirmId", FIRM_A.toString()));
     }
 
     private static Document document(String storageKey) {
@@ -76,8 +71,7 @@ class DocumentFileControllerTest {
     }
 
     private static MockMultipartFile file(String name) {
-        return new MockMultipartFile("file", name, "application/pdf",
-                "hello".getBytes(StandardCharsets.UTF_8));
+        return new MockMultipartFile("file", name, "application/pdf", "hello".getBytes(StandardCharsets.UTF_8));
     }
 
     @Test
@@ -95,48 +89,20 @@ class DocumentFileControllerTest {
 
         ArgumentCaptor<DocumentRequest> captor = ArgumentCaptor.forClass(DocumentRequest.class);
         verify(documentService).createDocument(captor.capture());
-
         assertEquals(KEY, captor.getValue().getStorageKey());
         assertEquals(5L, captor.getValue().getFileSize());
         assertEquals("contract.pdf", captor.getValue().getFileName());
-        assertEquals(DocumentVisibility.CASE_MEMBERS, captor.getValue().getVisibility());
     }
 
     @Test
-    void clientCanUploadWithoutChoosingVisibility() throws Exception {
-        when(fileStorageService.newKey(FIRM_A, CASE_ID)).thenReturn(KEY);
-        when(fileStorageService.store(eq(KEY), any(InputStream.class))).thenReturn(5L);
-        when(documentService.createDocument(any(DocumentRequest.class))).thenReturn(document(KEY));
-
-        mockMvc.perform(multipart("/documents/upload").file(file("client-document.pdf"))
+    void clientCannotUpload() throws Exception {
+        mockMvc.perform(multipart("/documents/upload").file(file("contract.pdf"))
                         .param("caseId", CASE_ID.toString())
+                        .param("visibility", "CASE_MEMBERS")
                         .with(as("CLIENT")))
-                .andExpect(status().isCreated());
+                .andExpect(status().isForbidden());
 
-        ArgumentCaptor<DocumentRequest> captor = ArgumentCaptor.forClass(DocumentRequest.class);
-        verify(documentService).createDocument(captor.capture());
-
-        assertEquals(DocumentVisibility.CASE_MEMBERS, captor.getValue().getVisibility());
-        assertEquals(CASE_ID, captor.getValue().getCaseId());
-        assertEquals("client-document.pdf", captor.getValue().getFileName());
-    }
-
-    @Test
-    void clientCannotChoosePrivateVisibility() throws Exception {
-        when(fileStorageService.newKey(FIRM_A, CASE_ID)).thenReturn(KEY);
-        when(fileStorageService.store(eq(KEY), any(InputStream.class))).thenReturn(5L);
-        when(documentService.createDocument(any(DocumentRequest.class))).thenReturn(document(KEY));
-
-        mockMvc.perform(multipart("/documents/upload").file(file("client-document.pdf"))
-                        .param("caseId", CASE_ID.toString())
-                        .param("visibility", "PRIVATE")
-                        .with(as("CLIENT")))
-                .andExpect(status().isCreated());
-
-        ArgumentCaptor<DocumentRequest> captor = ArgumentCaptor.forClass(DocumentRequest.class);
-        verify(documentService).createDocument(captor.capture());
-
-        assertEquals(DocumentVisibility.CASE_MEMBERS, captor.getValue().getVisibility());
+        verify(documentService, never()).createDocument(any(DocumentRequest.class));
     }
 
     @Test
@@ -154,7 +120,6 @@ class DocumentFileControllerTest {
     void clientDownloadsASharedDocument() throws Exception {
         Path stored = tempDir.resolve("stored");
         Files.writeString(stored, "hello");
-
         when(documentService.getDocument(DOCUMENT_ID)).thenReturn(document(KEY));
         when(fileStorageService.exists(KEY)).thenReturn(true);
         when(fileStorageService.resolve(KEY)).thenReturn(stored);
@@ -167,9 +132,7 @@ class DocumentFileControllerTest {
 
     @Test
     void downloadIsRefusedWhenTheStorageKeyBelongsToAnotherFirmOrCase() throws Exception {
-        String foreignKey = "99999999-9999-9999-9999-999999999999/" + CASE_ID
-                + "/dddddddd-dddd-dddd-dddd-dddddddddddd";
-
+        String foreignKey = "99999999-9999-9999-9999-999999999999/" + CASE_ID + "/dddddddd-dddd-dddd-dddd-dddddddddddd";
         when(documentService.getDocument(DOCUMENT_ID)).thenReturn(document(foreignKey));
         when(fileStorageService.exists(foreignKey)).thenReturn(true);
 

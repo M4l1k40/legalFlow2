@@ -1,5 +1,6 @@
 package com.legalflow.platform.controller;
 
+import com.legalflow.platform.config.PlatformProperties;
 import com.legalflow.platform.dto.PlatformStatsView;
 import com.legalflow.platform.dto.RegistrationResult;
 import com.legalflow.platform.security.PlatformSecurityConfig;
@@ -10,6 +11,7 @@ import com.legalflow.platform.service.PlatformStatsService;
 import com.legalflow.platform.service.ServiceRequestService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -31,6 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Qui a le droit d'appeler quoi : routes publiques, annuaire, demandes de service, espace de l'administrateur plateforme. */
 @WebMvcTest({PublicController.class, FirmDirectoryController.class, ServiceRequestController.class, PlatformAdminController.class})
 @Import(PlatformSecurityConfig.class)
+// Le filtre anti-abus (PublicRateLimitFilter) est chargé par @WebMvcTest et a besoin de ces propriétés.
+@EnableConfigurationProperties(PlatformProperties.class)
 class PlatformSecurityTest {
 
     @Autowired

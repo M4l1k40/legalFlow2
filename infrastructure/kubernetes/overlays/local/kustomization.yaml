@@ -1,0 +1,100 @@
+# Surcouche « démo locale » (kind) : mêmes manifestes que la production, avec
+#  - des adresses *.localhost en HTTP (pas de TLS, pas de cert-manager) ;
+#  - les images construites sur votre PC (legalflow-local/<service>:local), chargées dans kind ;
+#  - un realm Keycloak de démonstration (comptes platform-admin, admin, lawyer-a...) ;
+#  - Mailpit pour lire les e-mails ; pas d'autoscaling ; ressources réduites pour un portable.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - mailpit.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: legalflow-realm
+    behavior: replace
+    files:
+      - legalflow-realm.json
+
+images:
+  - {name: ghcr.io/m4l1k40/lg2/gateway, newName: legalflow-local/gateway, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/client-service, newName: legalflow-local/client-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/case-service, newName: legalflow-local/case-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/appointment-service, newName: legalflow-local/appointment-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/judicial-service, newName: legalflow-local/judicial-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/document-service, newName: legalflow-local/document-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/deadline-service, newName: legalflow-local/deadline-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/notification-service, newName: legalflow-local/notification-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/billing-service, newName: legalflow-local/billing-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/consultation-service, newName: legalflow-local/consultation-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/user-service, newName: legalflow-local/user-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/platform-service, newName: legalflow-local/platform-service, newTag: local}
+  - {name: ghcr.io/m4l1k40/lg2/frontend, newName: legalflow-local/frontend, newTag: local}
+
+patches:
+  # Adresses publiques et messagerie
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: legalflow-config
+        namespace: legalflow
+      data:
+        KEYCLOAK_ISSUER_URI: http://auth.localhost/realms/legalflow
+        KEYCLOAK_PUBLIC_URL: http://auth.localhost
+        LEGALFLOW_FRONTEND_URL: http://app.localhost
+        LEGALFLOW_API_URL: http://api.localhost
+        FRONTEND_URL: http://app.localhost
+        CORS_ALLOWED_ORIGINS: http://app.localhost
+        MAIL_HOST: mailpit
+        MAIL_PORT: "1025"
+        MAIL_FROM: no-reply@legalflow.local
+        SMTP_AUTH: "false"
+        SMTP_STARTTLS: "false"
+  # Ingress : http://app|api|auth.localhost, sans TLS ni limitation de débit
+  - target: {kind: Ingress, name: legalflow}
+    patch: |-
+      - op: remove
+        path: /spec/tls
+      - op: remove
+        path: /metadata/annotations/cert-manager.io~1cluster-issuer
+      - op: remove
+        path: /metadata/annotations/nginx.ingress.kubernetes.io~1limit-rps
+      - op: remove
+        path: /metadata/annotations/nginx.ingress.kubernetes.io~1limit-burst-multiplier
+      - op: remove
+        path: /metadata/annotations/nginx.ingress.kubernetes.io~1limit-connections
+      - op: replace
+        path: /spec/rules/0/host
+        value: app.localhost
+      - op: replace
+        path: /spec/rules/1/host
+        value: api.localhost
+      - op: replace
+        path: /spec/rules/2/host
+        value: auth.localhost
+  # Un seul exemplaire de chaque service, ressources adaptées à un portable
+  - target: {kind: HorizontalPodAutoscaler}
+    patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: ignored
+  - target: {kind: PodDisruptionBudget}
+    patch: |-
+      $patch: delete
+      apiVersion: policy/v1
+      kind: PodDisruptionBudget
+      metadata:
+        name: ignored
+  - target:
+      kind: Deployment
+      name: ^(gateway|frontend|.+-service)$
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests: {cpu: 50m, memory: 256Mi}
+          limits: {memory: 768Mi}
