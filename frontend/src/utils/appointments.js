@@ -1,4 +1,5 @@
 // Logique pure de la page « Rendez-vous » : regroupement, droits d'action, validation et corps de requête.
+import { getRuntimeLocale } from '../i18n/runtime.js';
 // Les dates du serveur sont des heures locales sans fuseau (LocalDateTime) : on les lit telles quelles.
 
 const NOTES_MAX = 2000;
@@ -13,7 +14,7 @@ export function parseDateTime(value) {
 export function formatDateTime(value) {
   const date = parseDateTime(value);
   if (!date) return '—';
-  const day = date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const day = date.toLocaleDateString(getRuntimeLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const time = `${String(date.getHours()).padStart(2, '0')}h${String(date.getMinutes()).padStart(2, '0')}`;
   return `${day} à ${time}`;
 }

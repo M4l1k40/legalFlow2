@@ -2,6 +2,8 @@ package com.legalflow.client.service;
 
 import com.legalflow.client.domain.Client;
 import com.legalflow.client.dto.ClientProfileRequest;
+import com.legalflow.client.integration.LawyerDirectoryVerifier;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.legalflow.client.repository.ClientRepository;
 import com.legalflow.client.security.TenantContext;
 import com.legalflow.client.exception.ClientConflictException;
@@ -23,6 +25,13 @@ public class ClientService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientService.class);
 
     private final ClientRepository clientRepository;
+    private LawyerDirectoryVerifier lawyerDirectory;
+
+    /** SEC-22 : annuaire des avocats du cabinet. Optionnel (absent des tests qui construisent le service à la main). */
+    @Autowired(required = false)
+    public void setLawyerDirectory(LawyerDirectoryVerifier lawyerDirectory) {
+        this.lawyerDirectory = lawyerDirectory;
+    }
 
     public ClientService(ClientRepository clientRepository) {
         this.clientRepository = clientRepository;
@@ -80,12 +89,13 @@ public class ClientService {
         client.setLawFirmId(tenantId);
         if (TenantContext.isOfficeStaff()) {
             // L'administrateur ou la secrétaire désigne les avocats en charge (éventuellement aucun pour l'instant).
+            verifyLawyers(client.getLawyerIds());
             client.setLawyerIds(client.getLawyerIds());
         } else {
             // Un avocat qui crée un client en devient le responsable : toute valeur fournie dans la requête est ignorée.
             client.setLawyerIds(Set.of(TenantContext.requireUserId()));
         }
-        if (clientRepository.existsByEmail(client.getEmail())) {
+        if (clientRepository.existsByLawFirmIdAndEmail(tenantId, client.getEmail())) {
             throw duplicateEmailException(null);
         }
         try {
@@ -93,6 +103,13 @@ public class ClientService {
         } catch (DataIntegrityViolationException exception) {
             LOGGER.warn("Client insert violated a database constraint; treating it as a duplicate email.", exception);
             throw duplicateEmailException(exception);
+        }
+    }
+
+    /** SEC-22 : chaque avocat désigné doit exister dans l'annuaire du cabinet de l'appelant. */
+    private void verifyLawyers(java.util.Collection<UUID> lawyerIds) {
+        if (lawyerDirectory != null) {
+            lawyerDirectory.verifyLawyersBelongToCurrentTenant(lawyerIds);
         }
     }
 
@@ -128,6 +145,7 @@ public class ClientService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Only the office staff can assign lawyers to a client.");
         }
+        verifyLawyers(lawyerIds);
         Client client = findById(id);
         client.setLawyerIds(lawyerIds);
         return clientRepository.save(client);

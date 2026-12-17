@@ -1,4 +1,5 @@
 import { getStatusDisplay } from '../constants/caseStatus.js';
+import { getRuntimeLocale } from '../i18n/runtime.js';
 
 export const MAX_NOTE_LENGTH = 1000;
 const ALL_STATUSES = ['OPEN', 'IN_PROGRESS', 'WAITING_CLIENT', 'COURT_PROCEEDING', 'CLOSED', 'ARCHIVED'];
@@ -54,7 +55,7 @@ export function sortEventsNewestFirst(events) {
 export function formatDateTime(value) {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleString(getRuntimeLocale(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 export function describeStatusChangeError(error) {

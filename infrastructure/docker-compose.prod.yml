@@ -1,0 +1,188 @@
+# GÉNÉRÉ par infrastructure/scripts/generate-prod-compose.py — ne pas modifier à la main.
+# Production : ports internes non publiés (SEC-12), secrets obligatoires (SEC-13). Compose >= 2.24.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file ../.env.prod up -d --build
+services:
+  rabbitmq:
+    ports: !reset []
+    environment:
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?definissez RABBITMQ_DEFAULT_PASS dans .env.prod}
+  postgres:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${CLIENT_DB_PASSWORD:?definissez CLIENT_DB_PASSWORD dans .env.prod}
+  keycloak:
+    command:
+    - start
+    - --import-realm
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    volumes:
+    - legalflow_keycloak_data:/opt/keycloak/data
+    - ./keycloak/prod/legalflow-realm.json:/opt/keycloak/data/import/legalflow-realm.json:ro
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?definissez KEYCLOAK_DB_PASSWORD dans .env.prod}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:?definissez KEYCLOAK_PUBLIC_URL (https://auth.exemple.com) dans .env.prod}
+      KC_HTTP_ENABLED: 'true'
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: 'true'
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER:?definissez KEYCLOAK_ADMIN_USER dans .env.prod}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?definissez KEYCLOAK_ADMIN_PASSWORD dans .env.prod}
+      LEGALFLOW_FRONTEND_URL: ${LEGALFLOW_FRONTEND_URL:?definissez LEGALFLOW_FRONTEND_URL dans .env.prod}
+      LEGALFLOW_API_URL: ${LEGALFLOW_API_URL:?definissez LEGALFLOW_API_URL dans .env.prod}
+      KC_SECRET_LEGALFLOW_GATEWAY: ${KC_SECRET_LEGALFLOW_GATEWAY:?definissez KC_SECRET_LEGALFLOW_GATEWAY dans .env.prod}
+      KC_SECRET_LEGALFLOW_USER_SERVICE: ${USER_SERVICE_CLIENT_SECRET:?definissez USER_SERVICE_CLIENT_SECRET dans .env.prod}
+      KC_SECRET_LEGALFLOW_PLATFORM_SERVICE: ${PLATFORM_SERVICE_CLIENT_SECRET:?definissez PLATFORM_SERVICE_CLIENT_SECRET dans .env.prod}
+      KC_SECRET_LEGALFLOW_NOTIFICATION_SERVICE: ${NOTIFICATION_SERVICE_CLIENT_SECRET:?definissez NOTIFICATION_SERVICE_CLIENT_SECRET dans .env.prod}
+      SMTP_HOST: ${MAIL_HOST:?definissez MAIL_HOST dans .env.prod}
+      SMTP_PORT: ${MAIL_PORT:?definissez MAIL_PORT dans .env.prod}
+      SMTP_FROM: ${MAIL_FROM:?definissez MAIL_FROM dans .env.prod}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_USER: ${MAIL_USERNAME:-}
+      SMTP_PASSWORD: ${MAIL_PASSWORD:-}
+      SMTP_SSL: ${SMTP_SSL:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+  gateway:
+    environment:
+      CORS_ALLOWED_ORIGINS: ${LEGALFLOW_FRONTEND_URL:?definissez LEGALFLOW_FRONTEND_URL dans .env.prod}
+  client-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${CLIENT_DB_PASSWORD:?definissez CLIENT_DB_PASSWORD dans .env.prod}
+  case-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${CASE_DB_PASSWORD:?definissez CASE_DB_PASSWORD dans .env.prod}
+  case-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${CASE_DB_PASSWORD:?definissez CASE_DB_PASSWORD dans .env.prod}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?definissez RABBITMQ_DEFAULT_PASS dans .env.prod}
+  judicial-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${JUDICIAL_DB_PASSWORD:?definissez JUDICIAL_DB_PASSWORD dans .env.prod}
+  judicial-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${JUDICIAL_DB_PASSWORD:?definissez JUDICIAL_DB_PASSWORD dans .env.prod}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?definissez RABBITMQ_DEFAULT_PASS dans .env.prod}
+  document-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${DOCUMENT_DB_PASSWORD:?definissez DOCUMENT_DB_PASSWORD dans .env.prod}
+  document-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${DOCUMENT_DB_PASSWORD:?definissez DOCUMENT_DB_PASSWORD dans .env.prod}
+  deadline-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${DEADLINE_DB_PASSWORD:?definissez DEADLINE_DB_PASSWORD dans .env.prod}
+  deadline-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${DEADLINE_DB_PASSWORD:?definissez DEADLINE_DB_PASSWORD dans .env.prod}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?definissez RABBITMQ_DEFAULT_PASS dans .env.prod}
+  billing-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${BILLING_DB_PASSWORD:?definissez BILLING_DB_PASSWORD dans .env.prod}
+  billing-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${BILLING_DB_PASSWORD:?definissez BILLING_DB_PASSWORD dans .env.prod}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?definissez RABBITMQ_DEFAULT_PASS dans .env.prod}
+  consultation-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${CONSULTATION_DB_PASSWORD:?definissez CONSULTATION_DB_PASSWORD dans .env.prod}
+  consultation-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${CONSULTATION_DB_PASSWORD:?definissez CONSULTATION_DB_PASSWORD dans .env.prod}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?definissez RABBITMQ_DEFAULT_PASS dans .env.prod}
+  appointment-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${APPOINTMENT_DB_PASSWORD:?definissez APPOINTMENT_DB_PASSWORD dans .env.prod}
+  appointment-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${APPOINTMENT_DB_PASSWORD:?definissez APPOINTMENT_DB_PASSWORD dans .env.prod}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?definissez RABBITMQ_DEFAULT_PASS dans .env.prod}
+  notification-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?definissez NOTIFICATION_DB_PASSWORD dans .env.prod}
+  notification-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?definissez NOTIFICATION_DB_PASSWORD dans .env.prod}
+      MAIL_HOST: ${MAIL_HOST:?definissez MAIL_HOST dans .env.prod}
+      MAIL_PORT: ${MAIL_PORT:?definissez MAIL_PORT dans .env.prod}
+      MAIL_FROM: ${MAIL_FROM:?definissez MAIL_FROM dans .env.prod}
+      NOTIFICATION_SERVICE_CLIENT_SECRET: ${NOTIFICATION_SERVICE_CLIENT_SECRET:?definissez NOTIFICATION_SERVICE_CLIENT_SECRET dans .env.prod}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?definissez RABBITMQ_DEFAULT_PASS dans .env.prod}
+  mailpit:
+    ports: !reset []
+  user-service:
+    ports: !reset []
+    environment:
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${USER_SERVICE_CLIENT_SECRET:?definissez USER_SERVICE_CLIENT_SECRET dans .env.prod}
+  platform-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${PLATFORM_DB_PASSWORD:?definissez PLATFORM_DB_PASSWORD dans .env.prod}
+  platform-service:
+    ports: !reset []
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${PLATFORM_DB_PASSWORD:?definissez PLATFORM_DB_PASSWORD dans .env.prod}
+      FRONTEND_URL: ${LEGALFLOW_FRONTEND_URL:?definissez LEGALFLOW_FRONTEND_URL dans .env.prod}
+      MAIL_HOST: ${MAIL_HOST:?definissez MAIL_HOST dans .env.prod}
+      MAIL_PORT: ${MAIL_PORT:?definissez MAIL_PORT dans .env.prod}
+      MAIL_FROM: ${MAIL_FROM:?definissez MAIL_FROM dans .env.prod}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${PLATFORM_SERVICE_CLIENT_SECRET:?definissez PLATFORM_SERVICE_CLIENT_SECRET dans .env.prod}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${SMTP_AUTH:-false}
+      MAIL_SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:?definissez VITE_API_URL dans .env.prod}
+        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:?definissez VITE_KEYCLOAK_URL dans .env.prod}
+        VITE_KEYCLOAK_REALM: legalflow
+        VITE_KEYCLOAK_CLIENT_ID: legalflow-frontend
+  prometheus:
+    ports: !reset []
+  grafana:
+    ports: !reset []
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?definissez GRAFANA_ADMIN_PASSWORD dans .env.prod}
+  keycloak-db:
+    image: postgres:17-alpine
+    container_name: legalflow-keycloak-db
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?definissez KEYCLOAK_DB_PASSWORD dans .env.prod}
+    volumes:
+    - legalflow_keycloak_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U keycloak -d keycloak
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  legalflow_keycloak_db_data: null

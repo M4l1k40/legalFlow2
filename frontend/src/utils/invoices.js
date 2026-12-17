@@ -1,4 +1,5 @@
 // Logique pure de la page « Factures » : regroupement, retards, totaux, droits d'action, validation et corps de requête.
+import { getRuntimeLocale } from '../i18n/runtime.js';
 // Les montants et dates viennent du serveur ; rien n'est inventé ici.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -10,7 +11,7 @@ const AMOUNT_MAX = 1e12;
 export const CURRENCY_SYMBOL = '€';
 
 export function formatMoney(value) {
-  const formatted = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0);
+  const formatted = new Intl.NumberFormat(getRuntimeLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0);
   return `${formatted} ${CURRENCY_SYMBOL}`;
 }
 
@@ -30,7 +31,7 @@ export function parseDay(value) {
 export function formatDay(value) {
   const date = parseDay(value) ?? (value ? new Date(value) : null);
   if (!date || Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return date.toLocaleDateString(getRuntimeLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 /**

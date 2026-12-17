@@ -6,7 +6,7 @@ import java.util.List;
 public final class EventTypes {
 
     public static final String CASE_CREATED = "CASE_CREATED";
-
+    public static final String DOCUMENT_ADDED = "DOCUMENT_ADDED";
     public static final String DEADLINE_CREATED = "DEADLINE_CREATED";
     public static final String DEADLINE_APPROACHING = "DEADLINE_APPROACHING";
     public static final String DEADLINE_OVERDUE = "DEADLINE_OVERDUE";
@@ -33,7 +33,7 @@ public final class EventTypes {
     public static final String HEARING_STATUS_CHANGED = "HEARING_STATUS_CHANGED";
 
     public static final List<String> ALL = List.of(
-            CASE_CREATED,
+            CASE_CREATED, DOCUMENT_ADDED,
             DEADLINE_CREATED, DEADLINE_APPROACHING, DEADLINE_OVERDUE,
             INVOICE_CREATED, INVOICE_ISSUED, PAYMENT_RECEIVED, INVOICE_OVERDUE,
             CONSULTATION_CREATED, CONSULTATION_ASSIGNED, CONSULTATION_ANSWERED,

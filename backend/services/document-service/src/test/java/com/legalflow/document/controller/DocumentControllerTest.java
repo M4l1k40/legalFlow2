@@ -1,10 +1,10 @@
+
 package com.legalflow.document.controller;
 
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import com.legalflow.document.config.DocumentSecurityConfig;
 import com.legalflow.document.domain.Document;
 import com.legalflow.document.domain.DocumentVisibility;
-import com.legalflow.document.dto.DocumentRequest;
 import com.legalflow.document.integration.CaseServiceOwnershipVerifier;
 import com.legalflow.document.repository.DocumentRepository;
 import com.legalflow.document.service.DocumentService;
@@ -54,7 +54,10 @@ class DocumentControllerTest {
 
     @Test
     void authenticatedTenantCanCreateDocument() throws Exception {
-        when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(caseServiceOwnershipVerifier.getCaseDetails(CASE_ID))
+                .thenReturn(caseDetails());
+        when(documentRepository.save(any(Document.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         mockMvc.perform(post("/documents")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_LAWYER")).jwt(token -> token
@@ -67,7 +70,7 @@ class DocumentControllerTest {
                 .andExpect(jsonPath("$.uploadedBy").value(USER_ID.toString()))
                 .andExpect(jsonPath("$.caseId").value(CASE_ID.toString()));
 
-        verify(caseServiceOwnershipVerifier).verifyCaseBelongsToCurrentTenant(CASE_ID);
+        verify(caseServiceOwnershipVerifier).getCaseDetails(CASE_ID);
     }
 
     @Test
@@ -141,8 +144,9 @@ class DocumentControllerTest {
     @Test
     void caseServiceOwnershipFailurePreventsDocumentInsert() throws Exception {
         doThrow(new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, "case not found in your law firm"))
-                .when(caseServiceOwnershipVerifier).verifyCaseBelongsToCurrentTenant(CASE_ID);
+                org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                "case not found in your law firm"))
+                .when(caseServiceOwnershipVerifier).getCaseDetails(CASE_ID);
 
         mockMvc.perform(post("/documents")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_LAWYER")).jwt(token -> token.claim("lawFirmId", FIRM_A.toString())))
@@ -151,6 +155,16 @@ class DocumentControllerTest {
                 .andExpect(status().isUnprocessableEntity());
 
         verify(documentRepository, never()).save(any(Document.class));
+    }
+
+    private CaseServiceOwnershipVerifier.CaseDetails caseDetails() {
+        return new CaseServiceOwnershipVerifier.CaseDetails(
+                CASE_ID, FIRM_A,
+                UUID.fromString("dddddddd-dddd-dddd-dddd-dddddddddddd"),
+                UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"),
+                "DOS-001",
+                "Test case"
+        );
     }
 
     private Document document(UUID lawFirmId) {

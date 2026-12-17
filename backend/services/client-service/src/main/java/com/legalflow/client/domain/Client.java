@@ -11,7 +11,9 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "clients")
+@Table(name = "clients", uniqueConstraints = {
+        @jakarta.persistence.UniqueConstraint(name = "uk_clients_law_firm_email", columnNames = {"law_firm_id", "email"})
+})
 public class Client {
 
     @Id
@@ -37,7 +39,7 @@ public class Client {
 
     @Email
     @NotBlank
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String email;
 
     @Column

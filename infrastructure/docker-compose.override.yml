@@ -1,0 +1,39 @@
+# Chargé AUTOMATIQUEMENT par `docker compose up` en développement (et ignoré en production, où l'on passe
+# explicitement -f docker-compose.yml -f docker-compose.prod.yml).
+#
+# keycloak-sync répare, à chaque démarrage, les écarts entre un volume Keycloak ancien et les services :
+# secrets des comptes de service, rôles d'administration, realm manquant. Cause n°1 de l'erreur
+# « 503 – Could not obtain a Keycloak service account token ».
+services:
+  keycloak-sync:
+    image: quay.io/keycloak/keycloak:26.0.7
+    container_name: legalflow-keycloak-sync
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    # `tr -d '\r'` : tolère un script enregistré avec des fins de ligne Windows (CRLF).
+    entrypoint: ["/bin/bash", "-c", "tr -d '\\r' < /sync/sync-keycloak.sh > /tmp/sync.sh && exec bash /tmp/sync.sh"]
+    environment:
+      KC_SERVER: http://keycloak:8080
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-dev-only-user-service-secret}
+      PLATFORM_SERVICE_CLIENT_SECRET: ${PLATFORM_SERVICE_CLIENT_SECRET:-dev-only-platform-service-secret}
+      NOTIFICATION_SERVICE_CLIENT_SECRET: ${NOTIFICATION_SERVICE_CLIENT_SECRET:-dev-only-notification-service-secret}
+    volumes:
+      - ./keycloak/sync-keycloak.sh:/sync/sync-keycloak.sh:ro
+      - ./keycloak/legalflow-realm.json:/sync/legalflow-realm.json:ro
+    restart: "no"
+
+  user-service:
+    depends_on:
+      keycloak-sync:
+        condition: service_completed_successfully
+  platform-service:
+    depends_on:
+      keycloak-sync:
+        condition: service_completed_successfully
+  notification-service:
+    depends_on:
+      keycloak-sync:
+        condition: service_completed_successfully

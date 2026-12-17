@@ -28,6 +28,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -84,7 +85,8 @@ class NotificationEventProcessorTest {
         });
 
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("actor", recipient("LAWYER", lawyerId, lawFirmId, "Lawyer A", "lawyer@example.test", null));
+        payload.put("actor", recipient("SECRETARY", UUID.fromString("66666666-6666-6666-6666-666666666666"),
+                lawFirmId, "Secretary A", "secretary@example.test", null));
         payload.put("lawyer", recipient("LAWYER", lawyerId, lawFirmId, "Lawyer A", "lawyer@example.test", null));
         payload.put("client", recipient("CLIENT", clientId, lawFirmId, "Client A", null, "+15550100"));
 
@@ -101,15 +103,139 @@ class NotificationEventProcessorTest {
 
         processor.process(event);
 
-        verify(notificationRepository, times(2)).saveAndFlush(any(Notification.class));
-        verify(emailProvider, times(1)).send(any(Notification.class), any(NotificationRecipientContact.class));
+        // L'auteur et l'avocat sont notifies.
+        verify(notificationRepository, times(4)).saveAndFlush(any(Notification.class));
+        verify(emailProvider, times(2)).send(any(Notification.class), any(NotificationRecipientContact.class));
         verify(processedEventRepository, times(1)).saveAndFlush(any());
 
         processor.process(event);
 
-        verify(notificationRepository, times(2)).saveAndFlush(any(Notification.class));
+        verify(notificationRepository, times(4)).saveAndFlush(any(Notification.class));
         verify(processedEventRepository, times(1)).saveAndFlush(any());
-        verify(emailProvider, times(1)).send(any(Notification.class), any(NotificationRecipientContact.class));
+        verify(emailProvider, times(2)).send(any(Notification.class), any(NotificationRecipientContact.class));
+    }
+
+
+@Test
+void secretaryDocumentAddedNotifiesLawyerAndClientOnBothChannels() {
+    NotificationRepository notificationRepository = mock(NotificationRepository.class);
+    ProcessedEventRepository processedEventRepository = mock(ProcessedEventRepository.class);
+
+    NotificationProvider emailProvider = mock(NotificationProvider.class);
+    NotificationProvider whatsappProvider = mock(NotificationProvider.class);
+
+    when(emailProvider.channel()).thenReturn(NotificationChannel.EMAIL);
+    when(whatsappProvider.channel()).thenReturn(NotificationChannel.WHATSAPP);
+
+    NotificationEventProcessor processor = new NotificationEventProcessor(
+            new NotificationEventMapper(new ObjectMapper()),
+            notificationRepository,
+            processedEventRepository,
+            new NotificationRoutingService(List.of(emailProvider, whatsappProvider)),
+            (recipient, firmId) -> new NotificationRecipientContact(
+                    recipient.name(), recipient.email(), recipient.phone())
+    );
+
+    UUID lawFirmId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    UUID secretaryId = UUID.fromString("66666666-6666-6666-6666-666666666666");
+    UUID lawyerId = UUID.fromString("22222222-2222-2222-2222-222222222222");
+    UUID clientId = UUID.fromString("33333333-3333-3333-3333-333333333333");
+    UUID eventId = UUID.randomUUID();
+
+    when(notificationRepository.saveAndFlush(any(Notification.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("actor", recipient(
+            "SECRETARY", secretaryId, lawFirmId,
+            "Secretary A", "secretary@example.test", null));
+    payload.put("lawyer", recipient(
+            "LAWYER", lawyerId, lawFirmId,
+            "Lawyer A", "lawyer@example.test", null));
+    payload.put("client", recipient(
+            "CLIENT", clientId, lawFirmId,
+            "Client A", null, "+15550100"));
+
+    DomainEventEnvelope event = new DomainEventEnvelope(
+            eventId,
+            "DOCUMENT_ADDED",
+            Instant.now(),
+            lawFirmId,
+            "document-service",
+            "DOCUMENT",
+            UUID.randomUUID(),
+            payload
+    );
+
+    processor.process(event);
+
+    // Avocat : IN_APP + EMAIL.
+    verify(notificationRepository, times(2)).saveAndFlush(argThat(notification ->
+            lawyerId.equals(notification.getRecipientId())
+                    && notification.getChannel() == NotificationChannel.IN_APP));
+
+    verify(notificationRepository, times(2)).saveAndFlush(argThat(notification ->
+            lawyerId.equals(notification.getRecipientId())
+                    && notification.getChannel() == NotificationChannel.EMAIL));
+
+    // Client : IN_APP + WHATSAPP.
+    verify(notificationRepository, times(2)).saveAndFlush(argThat(notification ->
+            clientId.equals(notification.getRecipientId())
+                    && notification.getChannel() == NotificationChannel.IN_APP));
+
+    verify(notificationRepository, times(2)).saveAndFlush(argThat(notification ->
+            clientId.equals(notification.getRecipientId())
+                    && notification.getChannel() == NotificationChannel.WHATSAPP));
+
+    // Aucun envoi externe à la secrétaire.
+    verify(emailProvider, times(1)).send(
+            argThat(notification -> lawyerId.equals(notification.getRecipientId())),
+            any(NotificationRecipientContact.class));
+
+    verify(whatsappProvider, times(1)).send(
+            argThat(notification -> clientId.equals(notification.getRecipientId())),
+            any(NotificationRecipientContact.class));
+
+    // Pas de notification dans la boîte commune pour l'action de la secrétaire.
+    verify(notificationRepository, org.mockito.Mockito.never())
+            .saveAndFlush(argThat(notification ->
+                    lawFirmId.equals(notification.getRecipientId())));
+
+    verify(processedEventRepository, times(1)).saveAndFlush(any());
+}
+
+
+    @Test
+    void aClientCancellationAlsoReachesTheSecretariatInbox() {
+        NotificationRepository notificationRepository = mock(NotificationRepository.class);
+        NotificationProvider emailProvider = mock(NotificationProvider.class);
+        when(emailProvider.channel()).thenReturn(NotificationChannel.EMAIL);
+        WhatsAppNotificationProvider whatsappProvider = new WhatsAppNotificationProvider(
+                RestClient.builder(), "MOCK", "META", "https://graph.facebook.com/v22.0", "", "");
+        NotificationEventProcessor processor = new NotificationEventProcessor(
+                new NotificationEventMapper(new ObjectMapper()),
+                notificationRepository,
+                mock(ProcessedEventRepository.class),
+                new NotificationRoutingService(List.of(emailProvider, whatsappProvider)),
+                (recipient, firmId) -> new NotificationRecipientContact(
+                        recipient.name(), recipient.email(), recipient.phone()));
+        when(notificationRepository.saveAndFlush(any(Notification.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        UUID lawFirmId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        UUID clientId = UUID.fromString("33333333-3333-3333-3333-333333333333");
+        Map<String, Object> client = recipient("CLIENT", clientId, lawFirmId, "Client A", null, "+15550100");
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("actor", client);
+        payload.put("client", client);
+
+        processor.process(new DomainEventEnvelope(UUID.randomUUID(), "APPOINTMENT_CANCELLED", Instant.now(),
+                lawFirmId, "appointment-service", "APPOINTMENT", UUID.randomUUID(), payload));
+
+        verify(notificationRepository).saveAndFlush(argThat(notification ->
+                notification.getRecipientType() == NotificationRecipientType.SECRETARY
+                        && notification.getChannel() == NotificationChannel.IN_APP
+                        && lawFirmId.equals(notification.getRecipientId())));
     }
 
     private Map<String, Object> recipient(String role, UUID recipientId, UUID lawFirmId,

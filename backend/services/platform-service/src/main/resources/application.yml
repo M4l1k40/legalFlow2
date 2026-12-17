@@ -1,0 +1,66 @@
+server:
+  port: 8091
+
+spring:
+  application:
+    name: legalflow-platform-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5441/platform_db}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:org.postgresql.Driver}
+    username: ${SPRING_DATASOURCE_USERNAME:platform_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:platform_password}
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 7MB
+  flyway:
+    enabled: ${FLYWAY_ENABLED:true}
+    baseline-on-migrate: true
+    baseline-version: "1"
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:validate}
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  mail:
+    host: ${MAIL_HOST:mailpit}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://keycloak:8080/realms/legalflow/protocol/openid-connect/certs}
+
+legalflow:
+  keycloak:
+    base-url: ${KEYCLOAK_BASE_URL:http://keycloak:8080}
+    realm: ${KEYCLOAK_REALM:legalflow}
+    client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:legalflow-platform-service}
+    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+  platform:
+    # Origine publique du frontend : sert aux liens de retour des e-mails (vérification, définition du mot de passe).
+    frontend-url: ${FRONTEND_URL:http://localhost:5173}
+    frontend-client-id: ${FRONTEND_CLIENT_ID:legalflow-frontend}
+    mail-from: ${MAIL_FROM:no-reply@legalflow.local}
+    # Limitation de débit des routes publiques : demandes par fenêtre et par adresse IP.
+    rate-limit-max-requests: ${PUBLIC_RATE_LIMIT_MAX:10}
+    rate-limit-window-seconds: ${PUBLIC_RATE_LIMIT_WINDOW:600}
+
+management:
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

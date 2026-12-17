@@ -41,9 +41,7 @@ replay_pid*
 
 # Local logs
 logs/
-
-/backup-keycloak/
-/postman/collections/
-/response.txt
-/.secrets/
-/helm/legalflow/values-local.yaml
+# Secrets de production (ne jamais committer)
+.env.prod
+!.env.prod.example
+infrastructure/kubernetes/secrets.yaml

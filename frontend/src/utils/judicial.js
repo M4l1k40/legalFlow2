@@ -3,6 +3,7 @@ import {
   CASE_TRANSITIONS,
   HEARING_TRANSITIONS
 } from '../constants/judicialStatus.js';
+import { getRuntimeLocale } from '../i18n/runtime.js';
 
 // Logique pure du module judiciaire : transitions, regroupement des audiences, validation et corps de requête.
 // Les dates du serveur sont des heures locales sans fuseau (LocalDateTime) : on les lit telles quelles.
@@ -19,7 +20,7 @@ export function parseDateTime(value) {
 export function formatDateTime(value) {
   const date = parseDateTime(value);
   if (!date) return '—';
-  const day = date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  const day = date.toLocaleDateString(getRuntimeLocale(), { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
   const time = `${String(date.getHours()).padStart(2, '0')}h${String(date.getMinutes()).padStart(2, '0')}`;
   return `${day} à ${time}`;
 }
@@ -27,7 +28,7 @@ export function formatDateTime(value) {
 export function formatDay(value) {
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
     const [year, month, day] = value.slice(0, 10).split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date(year, month - 1, day).toLocaleDateString(getRuntimeLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
   }
   return '—';
 }

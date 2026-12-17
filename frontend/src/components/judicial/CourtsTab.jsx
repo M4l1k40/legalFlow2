@@ -128,7 +128,7 @@ export default function CourtsTab({ courts, canWrite, action, onChanged }) {
         ) : null}
       >
         <p className="mb-4 text-sm text-slate-500">
-          Les tribunaux et les juges forment une liste commune à tous les cabinets : ce que vous ajoutez ici est visible par les autres cabinets.
+          Les tribunaux que vous créez sont propres à votre cabinet. Les tribunaux historiques (partagés entre cabinets) sont en lecture seule.
         </p>
         <AsyncState
           loading={false}

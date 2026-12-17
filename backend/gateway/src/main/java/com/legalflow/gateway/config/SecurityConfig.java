@@ -83,8 +83,10 @@ public class SecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         // Les requêtes preflight du navigateur n'envoient pas de token
                         .pathMatchers(HttpMethod.OPTIONS).permitAll()
-                        .pathMatchers("/actuator/health", "/actuator/info").permitAll()
-                        // Toute l'API exige un JWT valide (les services le revalident ensuite)
+                        .pathMatchers("/actuator/health", "/actuator/info", "/actuator/prometheus").permitAll()
+                        // Inscription publique (client, candidature de cabinet) : pas de jeton avant d'avoir un compte
+                        .pathMatchers("/api/public/**").permitAll()
+                        // Toute le reste de l'API exige un JWT valide (les services le revalident ensuite)
                         .pathMatchers("/api/**").authenticated()
                         .anyExchange().permitAll())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> {
