@@ -46,6 +46,10 @@ public final class TenantContext {
         return client ? requireClientId() : requireSubjectId();
     }
 
+    public static boolean isSecretary() {
+        return hasAuthority("ROLE_SECRETARY");
+    }
+
     public static UUID requireClientId() {
         Object claim = requireJwt().getClaim("clientId");
         if (claim == null || claim.toString().isBlank()) {

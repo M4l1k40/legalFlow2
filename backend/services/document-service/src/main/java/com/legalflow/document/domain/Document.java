@@ -41,6 +41,9 @@ public class Document {
     @Column(name = "uploaded_by")
     private UUID uploadedBy;
 
+    @Column(name = "uploaded_by_client_id")
+    private UUID uploadedByClientId;
+
     @NotBlank
     @Column(name = "file_name", nullable = false, length = 255)
     private String fileName;
@@ -77,11 +80,21 @@ public class Document {
     protected Document() {
     }
 
+    // Ancien constructeur conservé pour assurer la compatibilité.
     public Document(UUID lawFirmId, UUID caseId, UUID uploadedBy, String fileName, String fileType,
                     Long fileSize, String storageKey, String description, DocumentVisibility visibility) {
+        this(lawFirmId, caseId, uploadedBy, null, fileName, fileType,
+                fileSize, storageKey, description, visibility);
+    }
+
+    // Nouveau constructeur pour les documents déposés par un client.
+    public Document(UUID lawFirmId, UUID caseId, UUID uploadedBy, UUID uploadedByClientId,
+                    String fileName, String fileType, Long fileSize, String storageKey,
+                    String description, DocumentVisibility visibility) {
         this.lawFirmId = lawFirmId;
         this.caseId = caseId;
         this.uploadedBy = uploadedBy;
+        this.uploadedByClientId = uploadedByClientId;
         this.fileName = fileName;
         this.fileType = fileType;
         this.fileSize = fileSize;
@@ -97,6 +110,10 @@ public class Document {
     public void setCaseId(UUID caseId) { this.caseId = caseId; }
     public UUID getUploadedBy() { return uploadedBy; }
     public void setUploadedBy(UUID uploadedBy) { this.uploadedBy = uploadedBy; }
+    public UUID getUploadedByClientId() { return uploadedByClientId; }
+    public void setUploadedByClientId(UUID uploadedByClientId) {
+        this.uploadedByClientId = uploadedByClientId;
+    }
     public String getFileName() { return fileName; }
     public void setFileName(String fileName) { this.fileName = fileName; }
     public String getFileType() { return fileType; }
