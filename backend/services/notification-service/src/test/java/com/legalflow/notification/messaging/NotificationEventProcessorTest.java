@@ -103,16 +103,16 @@ class NotificationEventProcessorTest {
 
         processor.process(event);
 
-        // L'auteur (secrétaire) n'est pas notifié : seuls l'avocat et le client le sont.
-        verify(notificationRepository, times(2)).saveAndFlush(any(Notification.class));
-        verify(emailProvider, times(1)).send(any(Notification.class), any(NotificationRecipientContact.class));
+        // L'auteur et l'avocat sont notifies.
+        verify(notificationRepository, times(4)).saveAndFlush(any(Notification.class));
+        verify(emailProvider, times(2)).send(any(Notification.class), any(NotificationRecipientContact.class));
         verify(processedEventRepository, times(1)).saveAndFlush(any());
 
         processor.process(event);
 
-        verify(notificationRepository, times(2)).saveAndFlush(any(Notification.class));
+        verify(notificationRepository, times(4)).saveAndFlush(any(Notification.class));
         verify(processedEventRepository, times(1)).saveAndFlush(any());
-        verify(emailProvider, times(1)).send(any(Notification.class), any(NotificationRecipientContact.class));
+        verify(emailProvider, times(2)).send(any(Notification.class), any(NotificationRecipientContact.class));
     }
 
 

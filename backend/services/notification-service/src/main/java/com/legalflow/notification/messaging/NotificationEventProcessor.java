@@ -67,7 +67,7 @@ public class NotificationEventProcessor {
         for (EventRecipient recipient : mappedEvent.recipients()) {
 
             // Ne jamais notifier l'utilisateur qui a déclenché l'événement.
-            if (isActor(event, recipient)) {
+            if ("DOCUMENT_ADDED".equals(event.eventType()) && isActor(event, recipient)) {
                 continue;
             }
 
