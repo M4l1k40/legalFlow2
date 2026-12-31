@@ -40,6 +40,8 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          # Règles étendues : plus de familles de failles (injections, contrôle d'accès, cryptographie…).
+          queries: security-extended
 
       # Install the internal shared library first.
       - name: Install LegalFlow shared library
