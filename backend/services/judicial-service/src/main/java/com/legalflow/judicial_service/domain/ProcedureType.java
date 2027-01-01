@@ -4,5 +4,7 @@ public enum ProcedureType {
     CIVIL,
     COMMERCIAL,
     CRIMINAL,
-    ADMINISTRATIVE
+    ADMINISTRATIVE,
+    FAMILY,
+    SOCIAL
 }
