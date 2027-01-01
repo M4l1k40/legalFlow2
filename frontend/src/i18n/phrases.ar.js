@@ -2,6 +2,7 @@
 // Clé = texte français exact ; « {0} », « {1} » = valeurs dynamiques (traduites à leur tour si elles sont connues).
 // Une clé absente reste en français. Régénérable : voir docs/I18N.md.
 export default {
+  "Document ajouté": "تمت إضافة وثيقة",
   "— Aucun dossier —": "— لا ملف —",
   "— Aucun pour l’instant —": "— لا أحد حالياً —",
   "— Choisir —": "— اختر —",

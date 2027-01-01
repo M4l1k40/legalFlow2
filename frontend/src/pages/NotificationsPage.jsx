@@ -29,32 +29,13 @@ const TYPE_LABELS = {
   INVOICE_ISSUED: 'Facture émise',
   INVOICE_OVERDUE: 'Facture en retard',
   PAYMENT_RECEIVED: 'Paiement reçu',
+  DOCUMENT_ADDED: 'Document ajouté',
   PAYMENT_DECLARED: 'Paiement déclaré',
   JUDICIAL_CASE_REGISTERED: 'Affaire enregistrée',
   JUDICIAL_STATUS_CHANGED: 'Statut judiciaire modifié',
   HEARING_CREATED: 'Audience créée',
   HEARING_STATUS_CHANGED: 'Audience modifiée'
 };
-
-const CHANNEL_LABELS = {
-  EMAIL: 'Email',
-  WHATSAPP: 'WhatsApp',
-  IN_APP: 'Application'
-};
-
-const DELIVERY_LABELS = {
-  SENT: 'Envoyée',
-  FAILED: 'Échec de l’envoi',
-  PENDING: 'En attente'
-};
-
-const DELIVERY_TONES = {
-  SENT: 'bg-emerald-100 text-emerald-700',
-  FAILED: 'bg-rose-100 text-rose-700',
-  PENDING: 'bg-amber-100 text-amber-700'
-};
-
-
 
 // Le serveur renvoie des dates sans fuseau (UTC) : on ajoute « Z » pour les afficher à l'heure locale.
 function formatDate(value) {
@@ -237,29 +218,6 @@ export default function NotificationsPage() {
                       </span>
                     </div>
                     {summary ? <p className="mt-1 text-sm text-slate-700">{summary}</p> : null}
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      {notification.status ? (
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                            DELIVERY_TONES[notification.status] || 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {DELIVERY_LABELS[notification.status] || notification.status}
-                        </span>
-                      ) : null}
-
-                      {notification.channel ? (
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">
-                          {CHANNEL_LABELS[notification.channel] || notification.channel}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    {notification.status === 'FAILED' && notification.errorMessage ? (
-                      <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                        Erreur d'envoi : {notification.errorMessage}
-                      </p>
-                    ) : null}
                     {details.length > 0 ? (
                       <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                         {details.map((detail) => (

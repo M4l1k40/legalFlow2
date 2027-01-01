@@ -67,9 +67,9 @@ public class NotificationEventProcessor {
 
         for (EventRecipient recipient : mappedEvent.recipients()) {
 
-            // Ne jamais notifier l'utilisateur qui a déclenché l'événement.
-            if (("DOCUMENT_ADDED".equals(event.eventType()) || "PAYMENT_DECLARED".equals(event.eventType()))
-                    && isActor(event, recipient)) {
+            // Une notification dit ce qui arrive à quelqu'un, pas ce qu'il a fait lui-même :
+            // l'auteur de l'action n'est jamais notifié, quel que soit l'événement.
+            if (isActor(event, recipient)) {
                 continue;
             }
 
@@ -298,8 +298,9 @@ public class NotificationEventProcessor {
         String message;
 
         if (actor.get("name") instanceof String name && !name.isBlank()) {
+            // La phrase d'abord, puis l'auteur sur sa propre ligne (l'écran la lit comme un détail).
             String actorLabel = clientAction ? "Client : " : "Avocat : ";
-            message = actorLabel + name + "\n" + mappedEvent.message();
+            message = mappedEvent.message() + "\n" + actorLabel + name;
         } else {
             message = mappedEvent.message();
         }
