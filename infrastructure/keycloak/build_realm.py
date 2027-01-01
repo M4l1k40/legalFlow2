@@ -103,6 +103,7 @@ def main():
     # --- Realm : langues, e-mails, connexion
     realm.update({
         "internationalizationEnabled": True, "supportedLocales": ["fr", "ar", "en"], "defaultLocale": "fr",
+        "loginTheme": "legalflow",
         "loginWithEmailAllowed": True, "duplicateEmailsAllowed": False, "verifyEmail": False,
         "smtpServer": {"host": "mailpit", "port": "1025", "from": "no-reply@legalflow.local", "fromDisplayName": "LegalFlow",
                        "auth": "false", "ssl": "false", "starttls": "false"},
