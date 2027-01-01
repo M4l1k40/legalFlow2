@@ -237,7 +237,7 @@ Un module = un dossier dans `backend/services/` (la gateway est dans `backend/ga
 
 ### Ajouter un service
 
-Dossier avec `pom.xml`, `Dockerfile` → bloc dans `infrastructure/docker-compose.yml` → cible dans `monitoring/prometheus.yml` → lignes dans les matrices de `ci.yml` / `cd.yml` → `make generate` (régénère Kubernetes et le Compose de production).
+Dossier avec `pom.xml`, `Dockerfile` → bloc dans `infrastructure/docker-compose.yml` → cible dans `monitoring/prometheus.yml` → lignes dans les matrices de `ci.yml` / `images.yml` → `make generate` (régénère Kubernetes et le Compose de production).
 
 ---
 
@@ -258,14 +258,10 @@ Dossier avec `pom.xml`, `Dockerfile` → bloc dans `infrastructure/docker-compos
 | Workflow | Déclencheur | Contenu |
 |---|---|---|
 | **`ci.yml`** | push / PR vers `main`, `develop` | Bibliothèque d’événements · **12 modules backend** (matrice) · frontend (lint, tests, rendu, build) · **config** (migrations sur PostgreSQL, fichiers générés à jour, validité Compose + Kubernetes) · **intégration** : pile Docker complète + tests de bout en bout + vérification Prometheus / Grafana (PR vers `main`) · analyses de sécurité · `ci-ok` (vérification unique pour la protection de branche) |
-| **`cd.yml`** | tag `v*` ou manuel | Construction des **13 images**, **scan Trivy bloquant** (HIGH/CRITICAL corrigeables), publication sur **GHCR** ; déploiement **optionnel** Kubernetes ou serveur Docker Compose (SSH) |
-| `security.yml` | appelé par la CI | Analyses de sécurité |
-
-**Publier une version** : `git tag v1.0.0 && git push --tags`.
-
-**Activer le déploiement automatique** (Paramètres du dépôt → *Secrets and variables*) :
-* Kubernetes : variable `DEPLOY_ENABLED=true`, secret `KUBE_CONFIG` (kubeconfig en base64).
-* Serveur Docker : variable `DEPLOY_COMPOSE_ENABLED=true`, secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
+| `security.yml` | appelé par la CI | CodeQL, revue des dépendances, Trivy, Gitleaks |
+| `images.yml` | push vers `main` ou PR (chemins concernés), ou manuel | Construction et scan Trivy de 5 images ; hors PR : publication sur GHCR ; sur `main` : PR de mise à jour de `images-staging.yaml`, lu par Argo CD |
+| `dast.yml` | chaque dimanche ou manuel | Tests de sécurité dynamiques sur l'application démarrée |
+Le déploiement staging est géré par Argo CD (voir `argocd/staging.yaml`).
 
 ---
 
@@ -352,7 +348,7 @@ infrastructure/
   legalflow-events/        bibliothèque d'événements partagée
   scripts/                 tests de bout en bout, migrations, génération
 docs/                      déploiement, sécurité, i18n, plateforme
-.github/workflows/         ci.yml · cd.yml · security.yml
+.github/workflows/         ci.yml · security.yml · images.yml · dast.yml
 start.sh · start.ps1       démarrage en une commande
 ```
 
