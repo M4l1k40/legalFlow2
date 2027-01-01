@@ -1,18 +1,36 @@
 import { useState } from 'react';
 import FormField, { inputClass } from '../common/FormField';
 import StatusBadge from '../common/StatusBadge';
-import { APPEAL_RULES, NEW_CPC_START, computeAppealDeadline } from '../../utils/moroccoLaw';
+import { api } from '../../services/api';
+import { APPEAL_RULES, NEW_CPC_START, buildRecourseDeadlinePayload, computeAppealDeadline } from '../../utils/moroccoLaw';
+import { describeDeadlineError } from '../../utils/deadlines';
 import { formatDay } from '../../utils/judicial';
 
 // Calculateur de délai de recours (droit marocain). Aide au calcul : l'avocat reste responsable de la date retenue.
-export default function AppealDeadlineCalculator({ judicialCase }) {
+export default function AppealDeadlineCalculator({ judicialCase, canCreateDeadline = false }) {
   const [form, setForm] = useState({ ruleKey: 'JUGEMENT', decisionDate: '', notificationDate: '', abroad: false, amount: '' });
   const [result, setResult] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(null); // { ok, message }
   const id = `ad-${judicialCase.id}`;
   const set = (field, value) => {
     setForm((previous) => ({ ...previous, [field]: value }));
     setResult(null);
+    setSaved(null);
   };
+
+  async function createDeadline() {
+    setSaving(true);
+    setSaved(null);
+    try {
+      await api.post('/api/deadlines', buildRecourseDeadlinePayload(result, judicialCase));
+      setSaved({ ok: true, message: "Échéance créée : vous serez prévenu quand la date approchera. Retrouvez-la dans « Échéances »." });
+    } catch (error) {
+      setSaved({ ok: false, message: describeDeadlineError(error) });
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (judicialCase.procedureType === 'CRIMINAL') {
     return (
@@ -70,6 +88,16 @@ export default function AppealDeadlineCalculator({ judicialCase }) {
               <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-slate-600">
                 {result.warnings.map((warning) => <li key={warning}>{warning}</li>)}
               </ul>
+              {canCreateDeadline && result.daysLeft >= 0 ? (
+                <div className="mt-3">
+                  <button type="button" disabled={saving || saved?.ok}
+                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+                    onClick={createDeadline}>
+                    {saving ? 'Création…' : saved?.ok ? 'Échéance créée' : "Créer l'échéance avec rappels"}
+                  </button>
+                  {saved ? <p className={`mt-2 text-xs ${saved.ok ? 'text-emerald-600' : 'text-rose-600'}`}>{saved.message}</p> : null}
+                </div>
+              ) : null}
             </>
           ) : <p className="text-rose-600">{result.error}</p>}
         </div>

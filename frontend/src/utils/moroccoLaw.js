@@ -30,6 +30,23 @@ export const APPEAL_RULES = [
 export const LAST_RESORT_LIMIT = 10000; // art. 30 : le tribunal de première instance juge en premier et dernier ressort
 export const CASSATION_LIMIT = 30000; // art. 375 : pas de pourvoi en cassation pour les litiges de 30 000 DH ou moins
 
+// Jours fériés nationaux à date fixe (mois-jour). Les fêtes religieuses dépendent du calendrier lunaire et de l'annonce
+// officielle chaque année : elles ne sont PAS dans cette liste.
+export const FIXED_HOLIDAYS = {
+  '01-01': "Nouvel An",
+  '01-11': "Manifeste de l'Indépendance",
+  '01-14': 'Nouvel An amazigh',
+  '05-01': 'Fête du Travail',
+  '07-30': 'Fête du Trône',
+  '08-14': "Allégeance de l'Oued Eddahab",
+  '08-20': 'Révolution du Roi et du Peuple',
+  '08-21': 'Fête de la Jeunesse',
+  '11-06': 'Marche Verte',
+  '11-18': "Fête de l'Indépendance"
+};
+
+export const fixedHolidayName = (day) => FIXED_HOLIDAYS[String(day).slice(5, 10)] || null;
+
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function parseDay(value) {
@@ -79,7 +96,11 @@ export function computeAppealDeadline({ ruleKey, decisionDate, notificationDate,
   if (limit.getDay() === 0 || limit.getDay() === 6) {
     warnings.push('Ce jour tombe un week-end : la loi proroge en principe jusqu\'au premier jour ouvrable, mais par prudence déposez avant.');
   }
-  warnings.push('Les jours fériés ne sont pas pris en compte. La date limite affichée est la plus prudente.');
+  const holiday = fixedHolidayName(toDay(limit));
+  if (holiday) {
+    warnings.push(`Ce jour est férié (${holiday}) : la loi proroge en principe jusqu'au premier jour ouvrable, mais par prudence déposez avant.`);
+  }
+  warnings.push('Les fêtes religieuses (dates variables) ne sont pas prises en compte. La date limite affichée est la plus prudente.');
 
   const value = Number(amount);
   if (amount !== undefined && amount !== '' && Number.isFinite(value) && value >= 0) {
@@ -106,4 +127,22 @@ export function checkCaseNumber(value, currentYear = new Date().getFullYear()) {
   const year = Number(match[3]);
   if (year < 1956 || year > currentYear + 1) return { valid: false, hint: `L'année ${year} semble incorrecte.` };
   return { valid: true, hint: null };
+}
+
+/** Priorité de l'échéance selon le temps restant. */
+export const priorityForDaysLeft = (daysLeft) => (daysLeft <= 7 ? 'URGENT' : daysLeft <= 15 ? 'HIGH' : 'MEDIUM');
+
+/**
+ * Corps de la requête POST /api/deadlines pour enregistrer la date limite d'un recours calculée par computeAppealDeadline.
+ * Le service des échéances prévient ensuite automatiquement quand la date approche.
+ */
+export function buildRecourseDeadlinePayload(result, judicialCase) {
+  return {
+    caseId: judicialCase.caseId,
+    title: `${result.rule.label} — affaire ${judicialCase.courtCaseNumber}`.slice(0, 255),
+    description: `Délai de ${result.days} jours à compter de la notification (${result.rule.article}). `
+      + 'Calcul indicatif : à confirmer avant tout dépôt.',
+    dueDate: `${result.deadline}T23:59:00`,
+    priority: priorityForDaysLeft(result.daysLeft)
+  };
 }

@@ -1142,4 +1142,7 @@ export default {
   "Indiquez la date de la décision.": "أدخل تاريخ القرار.",
   "Indiquez la date de notification de la décision.": "أدخل تاريخ تبليغ القرار.",
   "La notification ne peut pas précéder la décision.": "لا يمكن أن يسبق التبليغ صدور القرار.",
+  "Créer l'échéance avec rappels": "إنشاء الأجل مع التذكيرات",
+  "Échéance créée : vous serez prévenu quand la date approchera. Retrouvez-la dans « Échéances ».": "تم إنشاء الأجل: سيتم تنبيهك عند اقتراب التاريخ. ستجده في «الآجال».",
+  "Les fêtes religieuses (dates variables) ne sont pas prises en compte. La date limite affichée est la plus prudente.": "الأعياد الدينية (تواريخها متغيرة) غير محتسبة. التاريخ المعروض هو الأكثر احتياطاً.",
 };

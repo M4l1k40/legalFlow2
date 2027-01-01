@@ -234,7 +234,7 @@ export default function JudicialCasesTab({
                               <div><dt className="text-xs uppercase text-slate-500">Tribunal</dt><dd>{court ? `${court.name} (${court.type})` : '—'}</dd></div>
                             </dl>
 
-                            <AppealDeadlineCalculator judicialCase={judicialCase} />
+                            <AppealDeadlineCalculator judicialCase={judicialCase} canCreateDeadline={canWrite} />
 
                             <div className="mb-2 flex items-center justify-between">
                               <h4 className="font-semibold text-slate-800">Audiences</h4>
