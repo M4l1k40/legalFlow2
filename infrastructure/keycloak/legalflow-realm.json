@@ -5,7 +5,7 @@
   "enabled": true,
   "accessTokenLifespan": 1800,
   "sslRequired": "external",
-  "loginTheme": "keycloak",
+  "loginTheme": "legalflow",
   "registrationAllowed": false,
   "resetPasswordAllowed": true,
   "editUsernameAllowed": false,
