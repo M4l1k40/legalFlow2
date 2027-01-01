@@ -1,0 +1,6 @@
+# Temporaire : ? retirer apr?s la migration vers Spring Boot 4
+CVE-2026-59282 exp:2027-01-31
+CVE-2026-59284 exp:2027-01-31
+CVE-2026-59313 exp:2027-01-31
+CVE-2026-47889 exp:2027-01-31
+CVE-2026-47893 exp:2027-01-31
