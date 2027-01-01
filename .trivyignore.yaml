@@ -30,3 +30,23 @@ vulnerabilities:
   - id: CVE-2026-102554
     expired_at: 2027-01-31
     statement: "SEC-27 : Guava (deni de service memoire), exploitable seulement par deserialisation Java de donnees non fiables ; usage non constate dans Keycloak mais non verifie dans son code. Correctif Guava 33.7.2 attendu dans la prochaine version de Keycloak."
+
+  - id: CVE-2026-59282
+    expired_at: 2027-03-01
+    statement: "SEC-28 : DoS par liaison de donnees : aucun DataBinder ni @ModelAttribute explicite trouve dans les 4 services construits. Spring 6.2 : correctif open source seulement en 7.0.9."
+
+  - id: CVE-2026-47889
+    expired_at: 2027-03-01
+    statement: "SEC-28 : Concerne les cookies SameSite avec Jetty ; les services n'utilisent pas Jetty. Spring 6.2 : correctif open source seulement en 7.0.9."
+
+  - id: CVE-2026-47893
+    expired_at: 2027-03-01
+    statement: "SEC-28 : Concerne les WebSockets WebFlux ; aucun usage de WebSocket trouve. Spring 6.2 : correctif open source seulement en 7.0.9."
+
+  - id: CVE-2026-59313
+    expired_at: 2027-03-01
+    statement: "SEC-28 : Concerne les Server-Sent Events via SseServerResponse, non utilises. Spring 6.2 : correctif open source seulement en 7.0.9."
+
+  - id: CVE-2026-59284
+    expired_at: 2027-03-01
+    statement: "SEC-28 : Exige /actuator/env en ecriture ; seuls health, info et prometheus sont exposes. Spring Cloud 4.3 : correctif open source seulement en 5.0.3."
