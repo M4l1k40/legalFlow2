@@ -18,7 +18,7 @@ const CASE_STATUS = {
   JUDGMENT_ISSUED: { label: 'Jugement rendu', tone: 'cyan' },
   CLOSED: { label: 'Clôturée', tone: 'slate' }
 };
-const PROCEDURE = { CIVIL: 'Civile', COMMERCIAL: 'Commerciale', CRIMINAL: 'Pénale', ADMINISTRATIVE: 'Administrative' };
+const PROCEDURE = { CIVIL: 'Civile', COMMERCIAL: 'Commerciale', CRIMINAL: 'Pénale', ADMINISTRATIVE: 'Administrative', FAMILY: 'Famille (Moudawana)', SOCIAL: 'Sociale (travail)' };
 const HEARING_TYPE = { FIRST_HEARING: 'Première audience', FOLLOW_UP: 'Audience de suivi', PLEADING: 'Plaidoirie' };
 const HEARING_STATUS = {
   SCHEDULED: { label: 'Programmée', tone: 'blue' },
