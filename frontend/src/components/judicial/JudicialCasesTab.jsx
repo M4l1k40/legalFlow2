@@ -3,6 +3,8 @@ import SectionCard from '../common/SectionCard';
 import AsyncState from '../common/AsyncState';
 import StatusBadge from '../common/StatusBadge';
 import FormField, { inputClass } from '../common/FormField';
+import AppealDeadlineCalculator from './AppealDeadlineCalculator';
+import { checkCaseNumber } from '../../utils/moroccoLaw';
 import { dangerButton, primaryButton, secondaryButton } from '../common/buttonStyles';
 import { api } from '../../services/api';
 import {
@@ -124,7 +126,8 @@ export default function JudicialCasesTab({
                 {caseList.map((item) => <option key={item.id} value={item.id}>{item.title} ({item.reference})</option>)}
               </select>
             </FormField>
-            <FormField label="Numéro d'affaire du tribunal" htmlFor="jc-number" required error={errors.courtCaseNumber}>
+            <FormField label="Numéro d'affaire du tribunal" htmlFor="jc-number" required error={errors.courtCaseNumber}
+              hint={checkCaseNumber(form.courtCaseNumber).hint || 'Format habituel : numéro/code/année (ex. 1234/1201/2026).'}>
               <input id="jc-number" className={inputClass} value={form.courtCaseNumber} maxLength={255}
                 onChange={(event) => setField('courtCaseNumber', event.target.value)} />
             </FormField>
@@ -230,6 +233,8 @@ export default function JudicialCasesTab({
                               <div><dt className="text-xs uppercase text-slate-500">Ouverte le</dt><dd>{formatDay(judicialCase.openingDate)}</dd></div>
                               <div><dt className="text-xs uppercase text-slate-500">Tribunal</dt><dd>{court ? `${court.name} (${court.type})` : '—'}</dd></div>
                             </dl>
+
+                            <AppealDeadlineCalculator judicialCase={judicialCase} />
 
                             <div className="mb-2 flex items-center justify-between">
                               <h4 className="font-semibold text-slate-800">Audiences</h4>
