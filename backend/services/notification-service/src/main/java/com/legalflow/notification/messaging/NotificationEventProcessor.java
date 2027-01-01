@@ -27,6 +27,7 @@ public class NotificationEventProcessor {
     private static final Set<String> OFFICE_EVENTS = Set.of(
             "CONSULTATION_CREATED",
             "APPOINTMENT_CANCELLED",
+            "PAYMENT_DECLARED",
             "DOCUMENT_ADDED"
     );
 
@@ -67,7 +68,8 @@ public class NotificationEventProcessor {
         for (EventRecipient recipient : mappedEvent.recipients()) {
 
             // Ne jamais notifier l'utilisateur qui a déclenché l'événement.
-            if ("DOCUMENT_ADDED".equals(event.eventType()) && isActor(event, recipient)) {
+            if (("DOCUMENT_ADDED".equals(event.eventType()) || "PAYMENT_DECLARED".equals(event.eventType()))
+                    && isActor(event, recipient)) {
                 continue;
             }
 

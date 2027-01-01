@@ -180,6 +180,28 @@ public class InvoiceService {
         return saved;
     }
 
+    /**
+     * Le client signale qu'il a payé (virement, espèces…). La facture reste « à régler » : seul le personnel du cabinet
+     * peut la marquer comme payée après vérification. Sans effet si le paiement a déjà été déclaré.
+     */
+    @Transactional
+    public Invoice declarePayment(UUID id) {
+        Invoice invoice = getInvoice(id); // un client ne retrouve que ses propres factures (404 sinon)
+        if (invoice.getStatus() != InvoiceStatus.SENT && invoice.getStatus() != InvoiceStatus.OVERDUE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only an unpaid invoice can be declared as paid (current status: " + invoice.getStatus() + ").");
+        }
+        if (invoice.getPaymentDeclaredAt() != null) {
+            return invoice;
+        }
+        invoice.setPaymentDeclaredAt(java.time.LocalDateTime.now());
+        Invoice saved = invoiceRepository.save(invoice);
+        if (eventPublisher != null) {
+            eventPublisher.paymentDeclared(saved);
+        }
+        return saved;
+    }
+
     @Transactional
     public void deleteInvoice(UUID id) {
         Invoice invoice = getInvoice(id);

@@ -135,6 +135,33 @@ class InvoiceServiceRulesTest {
     }
 
     @Test
+    void clientCanDeclareAPaymentOnceButCannotMarkTheInvoiceAsPaid() {
+        Invoice invoice = invoice(CLIENT_ID);
+        when(repository.findByIdAndLawFirmId(INVOICE_ID, FIRM_A)).thenReturn(Optional.of(invoice));
+        when(repository.save(any(Invoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        authenticate(UUID.randomUUID(), CLIENT_ID, "CLIENT");
+
+        Invoice declared = service.declarePayment(INVOICE_ID);
+        service.declarePayment(INVOICE_ID);
+
+        assertTrue(declared.getPaymentDeclaredAt() != null);
+        assertEquals(InvoiceStatus.SENT, declared.getStatus());
+        verify(repository, org.mockito.Mockito.times(1)).save(any(Invoice.class));
+    }
+
+    @Test
+    void clientCannotDeclareAPaymentOnAnotherClientsInvoice() {
+        when(repository.findByIdAndLawFirmId(INVOICE_ID, FIRM_A)).thenReturn(Optional.of(invoice(CLIENT_ID)));
+        authenticate(UUID.randomUUID(), OTHER_CLIENT_ID, "CLIENT");
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.declarePayment(INVOICE_ID));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(repository, never()).save(any(Invoice.class));
+    }
+
+    @Test
     void clientWithoutClientIdClaimIsForbidden() {
         authenticate(UUID.randomUUID(), null, "CLIENT");
 

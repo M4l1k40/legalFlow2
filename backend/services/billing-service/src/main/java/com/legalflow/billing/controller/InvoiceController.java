@@ -69,6 +69,13 @@ public class InvoiceController {
         return invoiceService.updateStatus(id, requestedStatus);
     }
 
+    /** Le client déclare avoir payé ; le cabinet vérifie ensuite et marque la facture comme payée. */
+    @PostMapping("/{id}/declare-payment")
+    @PreAuthorize("hasRole('CLIENT')")
+    public Invoice declarePayment(@PathVariable UUID id) {
+        return invoiceService.declarePayment(id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAnyRole('ADMIN')")

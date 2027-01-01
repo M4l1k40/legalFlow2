@@ -301,7 +301,12 @@ export default function LawyerInvoicesPage({ canCreate = true }) {
                           <div>{formatDay(invoice.dueDate)}</div>
                           {delay ? <div className={`text-xs ${late ? 'font-medium text-rose-600' : 'text-slate-500'}`}>{delay}</div> : null}
                         </td>
-                        <td className="py-3 pr-4"><StatusBadge tone={status.tone}>{status.label}</StatusBadge></td>
+                        <td className="py-3 pr-4">
+                          <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+                          {invoice.paymentDeclaredAt && (invoice.status === 'SENT' || invoice.status === 'OVERDUE') ? (
+                            <div className="mt-1"><StatusBadge tone="amber">Paiement déclaré</StatusBadge></div>
+                          ) : null}
+                        </td>
                         <td className="py-3">
                           <div className="flex flex-wrap gap-2">
                             <button type="button" className={secondaryButton} onClick={() => setExpandedId(expanded ? null : invoice.id)}>
