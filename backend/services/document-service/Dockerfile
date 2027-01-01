@@ -13,8 +13,10 @@ COPY src ./src
 RUN mvn -q -DskipTests package
 
 # Runtime image
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre-noble
 WORKDIR /app
+# Apply pending OS security updates on top of the base image.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && rm -f /usr/bin/pebble
 
 RUN groupadd --system app && useradd --system --gid app --no-create-home app \
     && mkdir -p /data/documents && chown app:app /data/documents
