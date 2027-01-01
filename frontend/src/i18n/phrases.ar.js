@@ -1108,5 +1108,10 @@ export default {
   "Statue dorée de la Justice": "تمثال العدالة الذهبي",
   "Statue dorée de la Justice, balance et épée, sous un ciel lumineux": "تمثال العدالة الذهبي بميزانه وسيفه تحت سماء مضيئة",
   "Annuler le rendez-vous": "إلغاء الموعد",
+  "J’ai payé": "لقد دفعت",
+  "Paiement déclaré": "تم التصريح بالدفع",
+  "Paiement déclaré par le client": "الدفع مصرّح به من طرف العميل",
+  "En attente de vérification par le cabinet": "في انتظار تحقق المكتب",
+  "Paiement déclaré. Le cabinet va le vérifier.": "تم التصريح بالدفع. سيتحقق المكتب منه.",
   "Application": "التطبيق",
 };

@@ -40,6 +40,10 @@ public class InvoiceEventPublisher {
         publish(EventTypes.PAYMENT_RECEIVED, invoice, "Un paiement a été enregistré.");
     }
 
+    public void paymentDeclared(Invoice invoice) {
+        publish(EventTypes.PAYMENT_DECLARED, invoice, "Un client a déclaré avoir payé une facture.");
+    }
+
     public void overdue(Invoice invoice) {
         publish(EventTypes.INVOICE_OVERDUE, invoice, "Une facture est en retard de paiement.");
     }

@@ -124,6 +124,9 @@ export default function OfficePaymentsPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium text-slate-800">{invoice.invoiceNumber} · {formatMoney(invoice.amount)}</span>
                           <StatusBadge tone={tabInfo.tone}>{tabInfo.badge}</StatusBadge>
+                          {invoice.paymentDeclaredAt && (invoice.status === 'SENT' || invoice.status === 'OVERDUE') ? (
+                            <StatusBadge tone="amber">Paiement déclaré par le client</StatusBadge>
+                          ) : null}
                         </div>
                         <div className="text-sm text-slate-500">
                           Client : {clientName}{linked ? ` · ${linked.reference} · ${linked.title}` : ''}

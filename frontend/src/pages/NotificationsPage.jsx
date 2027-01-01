@@ -29,6 +29,7 @@ const TYPE_LABELS = {
   INVOICE_ISSUED: 'Facture émise',
   INVOICE_OVERDUE: 'Facture en retard',
   PAYMENT_RECEIVED: 'Paiement reçu',
+  PAYMENT_DECLARED: 'Paiement déclaré',
   JUDICIAL_CASE_REGISTERED: 'Affaire enregistrée',
   JUDICIAL_STATUS_CHANGED: 'Statut judiciaire modifié',
   HEARING_CREATED: 'Audience créée',

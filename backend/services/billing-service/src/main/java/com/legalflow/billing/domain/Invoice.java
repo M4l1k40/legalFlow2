@@ -68,6 +68,10 @@ public class Invoice {
     @Column(name = "created_by")
     private String createdBy;
 
+    /** Date à laquelle le client a déclaré avoir payé (null tant qu'il ne l'a pas fait). */
+    @Column(name = "payment_declared_at")
+    private LocalDateTime paymentDeclaredAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -111,6 +115,8 @@ public class Invoice {
     public void setStatus(InvoiceStatus status) { this.status = status; }
     public String getCreatedBy() { return createdBy; }
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
+    public LocalDateTime getPaymentDeclaredAt() { return paymentDeclaredAt; }
+    public void setPaymentDeclaredAt(LocalDateTime paymentDeclaredAt) { this.paymentDeclaredAt = paymentDeclaredAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }
