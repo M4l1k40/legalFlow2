@@ -18,7 +18,9 @@ warnings=0
 rows=""
 
 record() { # niveau nom attendu obtenu résultat
-  rows+="| $1 | $2 | $3 | $4 | $5 |"$'\n'
+  # "401|403" casserait le tableau Markdown : on l'affiche "401 ou 403".
+  local shown="${3//|/ ou }"
+  rows+="| $1 | $2 | $shown | $4 | $5 |"$'\n'
   case "$5" in
     FAIL) failures=$((failures + 1)); echo "::error::$2 (attendu $3, obtenu $4)";;
     WARN) warnings=$((warnings + 1)); echo "::warning::$2 (attendu $3, obtenu $4)";;
