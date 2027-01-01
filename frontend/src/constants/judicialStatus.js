@@ -5,7 +5,9 @@ export const PROCEDURE_TYPES = [
   { value: 'CIVIL', label: 'Civile' },
   { value: 'COMMERCIAL', label: 'Commerciale' },
   { value: 'CRIMINAL', label: 'Pénale' },
-  { value: 'ADMINISTRATIVE', label: 'Administrative' }
+  { value: 'ADMINISTRATIVE', label: 'Administrative' },
+  { value: 'FAMILY', label: 'Famille (Moudawana)' },
+  { value: 'SOCIAL', label: 'Sociale (travail)' }
 ];
 
 export const HEARING_TYPES = [
@@ -16,14 +18,21 @@ export const HEARING_TYPES = [
 ];
 
 // Suggestions de saisie : le type de tribunal et la fonction d'un juge sont du texte libre côté serveur.
+// Juridictions du Royaume du Maroc.
 export const COURT_TYPE_SUGGESTIONS = [
   'Tribunal de première instance',
+  'Section de la justice de la famille',
   'Tribunal de commerce',
   'Tribunal administratif',
   "Cour d'appel",
+  "Cour d'appel de commerce",
+  "Cour d'appel administrative",
   'Cour de cassation'
 ];
-export const JUDGE_ROLE_SUGGESTIONS = ['Président', 'Juge', "Juge d'instruction", 'Conseiller', 'Procureur'];
+export const JUDGE_ROLE_SUGGESTIONS = [
+  'Président', 'Juge', "Juge d'instruction", 'Juge de la famille', 'Conseiller',
+  'Procureur du Roi', 'Substitut du Procureur du Roi', 'Procureur général du Roi'
+];
 
 const CASE_STATUS = {
   REGISTERED: { label: 'Enregistrée', tone: 'slate' },
