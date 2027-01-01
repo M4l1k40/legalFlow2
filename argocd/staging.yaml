@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: legalflow-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/M4l1k40/legalFlow2.git
+    targetRevision: main
+    path: helm/legalflow
+    helm:
+      valueFiles:
+        - values-staging.yaml
+        - images-staging.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: legalflow-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
