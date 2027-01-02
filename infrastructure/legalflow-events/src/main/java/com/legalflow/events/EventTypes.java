@@ -14,6 +14,8 @@ public final class EventTypes {
     public static final String INVOICE_CREATED = "INVOICE_CREATED";
     public static final String INVOICE_ISSUED = "INVOICE_ISSUED";
     public static final String PAYMENT_RECEIVED = "PAYMENT_RECEIVED";
+    /** Le client déclare avoir payé : le cabinet doit vérifier puis marquer la facture comme payée. */
+    public static final String PAYMENT_DECLARED = "PAYMENT_DECLARED";
     public static final String INVOICE_OVERDUE = "INVOICE_OVERDUE";
 
     public static final String CONSULTATION_CREATED = "CONSULTATION_CREATED";
@@ -35,7 +37,7 @@ public final class EventTypes {
     public static final List<String> ALL = List.of(
             CASE_CREATED, DOCUMENT_ADDED,
             DEADLINE_CREATED, DEADLINE_APPROACHING, DEADLINE_OVERDUE,
-            INVOICE_CREATED, INVOICE_ISSUED, PAYMENT_RECEIVED, INVOICE_OVERDUE,
+            INVOICE_CREATED, INVOICE_ISSUED, PAYMENT_RECEIVED, PAYMENT_DECLARED, INVOICE_OVERDUE,
             CONSULTATION_CREATED, CONSULTATION_ASSIGNED, CONSULTATION_ANSWERED,
             CONSULTATION_CLOSED, CONSULTATION_CANCELLED,
             APPOINTMENT_CREATED, APPOINTMENT_UPDATED, APPOINTMENT_CANCELLED, APPOINTMENT_REMINDER,
