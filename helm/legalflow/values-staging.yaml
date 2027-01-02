@@ -1,3 +1,9 @@
 global:
+  # Small machine: stop the old pod before starting the new one.
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   realmName: legalflow-staging
   keycloakPublicUrl: http://localhost:8080
