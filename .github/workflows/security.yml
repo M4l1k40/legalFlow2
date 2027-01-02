@@ -74,6 +74,17 @@ jobs:
           done
 
       - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+          output: sast-report
+
+      - name: Upload SAST report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sast-report-${{ matrix.language }}
+          path: sast-report
+          if-no-files-found: warn
 
   dependency-review:
     if: github.event_name == 'pull_request'
@@ -109,6 +120,27 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+
+      # Full report, accepted risks included. It never fails the build.
+      - name: SCA report
+        if: always()
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: MEDIUM,HIGH,CRITICAL
+          format: table
+          output: sca-report.txt
+          exit-code: '0'
+
+      - name: Upload SCA report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sca-report
+          path: sca-report.txt
+          if-no-files-found: warn
 
   trivy-helm:
     runs-on: ubuntu-latest
