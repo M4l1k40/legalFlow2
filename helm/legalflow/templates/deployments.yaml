@@ -26,6 +26,56 @@ spec:
       securityContext:
         {{- toYaml $service.podSecurityContext | nindent 8 }}
       {{- end }}
+      {{- with $service.database }}
+      initContainers:
+        - name: create-database
+          image: {{ required "services.postgres.image must be set" $.Values.services.postgres.image | quote }}
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              until pg_isready -h postgres -q; do sleep 5; done
+              export PGPASSWORD="$POSTGRES_PASSWORD"
+              psql -h postgres -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 \
+                -v u="$APP_USER" -v p="$APP_PASSWORD" -v d="$APP_DATABASE" <<'EOSQL'
+              SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'u', :'p')
+                WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'u') \gexec
+              SELECT format('CREATE DATABASE %I OWNER %I', :'d', :'u')
+                WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = :'d') \gexec
+              EOSQL
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: legalflow-postgres-credentials
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: legalflow-postgres-credentials
+                  key: POSTGRES_PASSWORD
+            - name: APP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .secretName }}
+                  key: {{ .userKey }}
+            - name: APP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .secretName }}
+                  key: {{ .passwordKey }}
+            - name: APP_DATABASE
+              value: {{ .name }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            {{- toYaml $service.containerSecurityContext | nindent 12 }}
+      {{- end }}
       containers:
         - name: {{ $name }}
           image: {{ required (printf "services.%s.image must be set" $name) $service.image | quote }}

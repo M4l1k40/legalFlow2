@@ -23,6 +23,16 @@ services:
         cpu: 500m
         memory: 512Mi
     env:
+      - name: APPOINTMENT_SERVICE_URL
+        value: http://appointment-service:8083
+      - name: JUDICIAL_SERVICE_URL
+        value: http://judicial-service:8084
+      - name: DEADLINE_SERVICE_URL
+        value: http://deadline-service:8086
+      - name: BILLING_SERVICE_URL
+        value: http://billing-service:8088
+      - name: CONSULTATION_SERVICE_URL
+        value: http://consultation-service:8089
       - name: CLIENT_SERVICE_URL
         value: http://client-service:8081
       - name: CASE_SERVICE_URL
@@ -330,6 +340,473 @@ services:
       runAsNonRoot: true
       runAsUser: 101
       runAsGroup: 101
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+  appointment-service:
+    workload: Deployment
+    enabled: false
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 8083
+    servicePorts:
+      - name: http
+        port: 8083
+        targetPort: http
+    # Creates the database and its role if they do not exist yet.
+    database:
+      name: appointment_db
+      secretName: legalflow-app-db-credentials
+      userKey: APPOINTMENT_DB_USER
+      passwordKey: APPOINTMENT_DB_PASSWORD
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 640Mi
+    env:
+      - name: SPRING_DATASOURCE_URL
+        value: "jdbc:postgresql://postgres:5432/appointment_db"
+      - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+        value: "org.postgresql.Driver"
+      - name: SPRING_DATASOURCE_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: APPOINTMENT_DB_USER
+      - name: SPRING_DATASOURCE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: APPOINTMENT_DB_PASSWORD
+      - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+        value: "3"
+      - name: CLIENT_SERVICE_URL
+        value: "http://client-service:8081"
+      - name: CASE_SERVICE_URL
+        value: "http://case-service:8082"
+      - name: RABBITMQ_HOST
+        value: "rabbitmq"
+      - name: RABBITMQ_PORT
+        value: "5672"
+      - name: RABBITMQ_DEFAULT_USER
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_USER
+      - name: RABBITMQ_DEFAULT_PASS
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_PASS
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+        value: "{{ .Values.global.keycloakPublicUrl }}/realms/{{ .Values.global.realmName }}"
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+        value: "http://keycloak:8080/realms/{{ .Values.global.realmName }}/protocol/openid-connect/certs"
+    probes:
+      startup:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 10
+        failureThreshold: 90
+      liveness:
+        tcpSocket:
+          port: http
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+  judicial-service:
+    workload: Deployment
+    enabled: false
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 8084
+    servicePorts:
+      - name: http
+        port: 8084
+        targetPort: http
+    # Creates the database and its role if they do not exist yet.
+    database:
+      name: judicial_db
+      secretName: legalflow-app-db-credentials
+      userKey: JUDICIAL_DB_USER
+      passwordKey: JUDICIAL_DB_PASSWORD
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 640Mi
+    env:
+      - name: SPRING_DATASOURCE_URL
+        value: "jdbc:postgresql://postgres:5432/judicial_db"
+      - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+        value: "org.postgresql.Driver"
+      - name: SPRING_DATASOURCE_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: JUDICIAL_DB_USER
+      - name: SPRING_DATASOURCE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: JUDICIAL_DB_PASSWORD
+      - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+        value: "3"
+      - name: CASE_SERVICE_URL
+        value: "http://case-service:8082"
+      - name: RABBITMQ_HOST
+        value: "rabbitmq"
+      - name: RABBITMQ_PORT
+        value: "5672"
+      - name: RABBITMQ_DEFAULT_USER
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_USER
+      - name: RABBITMQ_DEFAULT_PASS
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_PASS
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+        value: "{{ .Values.global.keycloakPublicUrl }}/realms/{{ .Values.global.realmName }}"
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+        value: "http://keycloak:8080/realms/{{ .Values.global.realmName }}/protocol/openid-connect/certs"
+    probes:
+      startup:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 10
+        failureThreshold: 90
+      liveness:
+        tcpSocket:
+          port: http
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+  deadline-service:
+    workload: Deployment
+    enabled: false
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 8086
+    servicePorts:
+      - name: http
+        port: 8086
+        targetPort: http
+    # Creates the database and its role if they do not exist yet.
+    database:
+      name: deadline_db
+      secretName: legalflow-app-db-credentials
+      userKey: DEADLINE_DB_USER
+      passwordKey: DEADLINE_DB_PASSWORD
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 640Mi
+    env:
+      - name: SPRING_DATASOURCE_URL
+        value: "jdbc:postgresql://postgres:5432/deadline_db"
+      - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+        value: "org.postgresql.Driver"
+      - name: SPRING_DATASOURCE_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: DEADLINE_DB_USER
+      - name: SPRING_DATASOURCE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: DEADLINE_DB_PASSWORD
+      - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+        value: "3"
+      - name: CASE_SERVICE_URL
+        value: "http://case-service:8082"
+      - name: RABBITMQ_HOST
+        value: "rabbitmq"
+      - name: RABBITMQ_PORT
+        value: "5672"
+      - name: RABBITMQ_DEFAULT_USER
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_USER
+      - name: RABBITMQ_DEFAULT_PASS
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_PASS
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+        value: "{{ .Values.global.keycloakPublicUrl }}/realms/{{ .Values.global.realmName }}"
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+        value: "http://keycloak:8080/realms/{{ .Values.global.realmName }}/protocol/openid-connect/certs"
+    probes:
+      startup:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 10
+        failureThreshold: 90
+      liveness:
+        tcpSocket:
+          port: http
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+  billing-service:
+    workload: Deployment
+    enabled: false
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 8088
+    servicePorts:
+      - name: http
+        port: 8088
+        targetPort: http
+    # Creates the database and its role if they do not exist yet.
+    database:
+      name: billing_db
+      secretName: legalflow-app-db-credentials
+      userKey: BILLING_DB_USER
+      passwordKey: BILLING_DB_PASSWORD
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 640Mi
+    env:
+      - name: SPRING_DATASOURCE_URL
+        value: "jdbc:postgresql://postgres:5432/billing_db"
+      - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+        value: "org.postgresql.Driver"
+      - name: SPRING_DATASOURCE_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: BILLING_DB_USER
+      - name: SPRING_DATASOURCE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: BILLING_DB_PASSWORD
+      - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+        value: "3"
+      - name: CASE_SERVICE_URL
+        value: "http://case-service:8082"
+      - name: RABBITMQ_HOST
+        value: "rabbitmq"
+      - name: RABBITMQ_PORT
+        value: "5672"
+      - name: RABBITMQ_DEFAULT_USER
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_USER
+      - name: RABBITMQ_DEFAULT_PASS
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_PASS
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+        value: "{{ .Values.global.keycloakPublicUrl }}/realms/{{ .Values.global.realmName }}"
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+        value: "http://keycloak:8080/realms/{{ .Values.global.realmName }}/protocol/openid-connect/certs"
+    probes:
+      startup:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 10
+        failureThreshold: 90
+      liveness:
+        tcpSocket:
+          port: http
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    temporaryDirectory: true
+
+  consultation-service:
+    workload: Deployment
+    enabled: false
+    image: ""
+    imagePullPolicy: IfNotPresent
+    replicas: 1
+    port: 8089
+    servicePorts:
+      - name: http
+        port: 8089
+        targetPort: http
+    # Creates the database and its role if they do not exist yet.
+    database:
+      name: consultation_db
+      secretName: legalflow-app-db-credentials
+      userKey: CONSULTATION_DB_USER
+      passwordKey: CONSULTATION_DB_PASSWORD
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 640Mi
+    env:
+      - name: SPRING_DATASOURCE_URL
+        value: "jdbc:postgresql://postgres:5432/consultation_db"
+      - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+        value: "org.postgresql.Driver"
+      - name: SPRING_DATASOURCE_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: CONSULTATION_DB_USER
+      - name: SPRING_DATASOURCE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-app-db-credentials
+            key: CONSULTATION_DB_PASSWORD
+      - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+        value: "3"
+      - name: CLIENT_SERVICE_URL
+        value: "http://client-service:8081"
+      - name: RABBITMQ_HOST
+        value: "rabbitmq"
+      - name: RABBITMQ_PORT
+        value: "5672"
+      - name: RABBITMQ_DEFAULT_USER
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_USER
+      - name: RABBITMQ_DEFAULT_PASS
+        valueFrom:
+          secretKeyRef:
+            name: legalflow-rabbitmq-credentials
+            key: RABBITMQ_DEFAULT_PASS
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+        value: "{{ .Values.global.keycloakPublicUrl }}/realms/{{ .Values.global.realmName }}"
+      - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+        value: "http://keycloak:8080/realms/{{ .Values.global.realmName }}/protocol/openid-connect/certs"
+    probes:
+      startup:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 10
+        failureThreshold: 90
+      liveness:
+        tcpSocket:
+          port: http
+        periodSeconds: 10
+        failureThreshold: 3
+      readiness:
+        httpGet:
+          path: /actuator/health
+          port: http
+        periodSeconds: 5
+        failureThreshold: 3
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
       seccompProfile:
         type: RuntimeDefault
     containerSecurityContext:
